@@ -56,13 +56,13 @@
 		<input class="apps-search" id="appsSearch" type="text" placeholder="Search apps" spellcheck="false">
 
 		<!-- Default apps -->
-		<div class="apps-section">
+		<div class="apps-section apps-default-section">
 			<div class="apps-section-title">Default apps</div>
 			<div class="apps-grid" id="defaultAppsGrid"></div>
 		</div>
 
 		<!-- Installed apps -->
-		<div class="apps-section">
+		<div class="apps-section apps-installed-section">
 			<div class="apps-section-title">Installed apps</div>
 			<div class="apps-grid" id="installedAppsGrid"></div>
 		</div>
@@ -129,6 +129,7 @@
 					<button id="browserGo" title="Go">Go</button>
 				</div>
 				<button class="browser-nav-btn" id="browserBookmark" title="Bookmark this page">☆</button>
+				<button class="browser-nav-btn" id="browserSavePage" title="Download this page and its assets as a ZIP">⇩</button>
 				<button class="browser-nav-btn" id="browserCopyUrl" title="Copy URL">⧉</button>
 				<button class="browser-nav-btn" id="browserOpenExternal" title="Open in system browser">↗</button>
 				<button class="browser-nav-btn" id="browserSettings" title="Browser settings">⚙</button>
@@ -149,9 +150,7 @@
 					</div>
 					<div class="browser-search-engines" id="browserEngines">
 						<button data-engine="google">Google</button>
-						<button data-engine="duckduckgo">DuckDuckGo</button>
 						<button data-engine="bing">Bing</button>
-						<button data-engine="brave">Brave</button>
 					</div>
 					<p class="browser-hint" id="browserHint">Type an address above to begin</p>
 				</div>
@@ -164,9 +163,7 @@
 							<span>Default search engine</span>
 							<select id="browserSelfSearchEngine">
 								<option value="google">Google</option>
-								<option value="duckduckgo">DuckDuckGo</option>
 								<option value="bing">Bing</option>
-								<option value="brave">Brave</option>
 							</select>
 						</div>
 
@@ -214,13 +211,15 @@
 
 				<div class="browser-error-page" id="browserErrorPage" hidden>
 					<div class="browser-error-card">
-						<div class="browser-error-icon">⚠</div>
+						<div class="browser-error-icon" id="browserErrorIcon">!</div>
+						<div class="browser-error-code" id="browserErrorCode">BROWSER ERROR</div>
 						<h3 id="browserErrorTitle">Could not load page</h3>
 						<p id="browserErrorMessage"></p>
+						<p class="browser-error-note" id="browserErrorNote"></p>
 						<div class="browser-error-url" id="browserErrorUrl"></div>
 						<div class="browser-error-actions">
 							<button id="browserErrorRetry">Retry</button>
-							<button id="browserErrorExternal">Open in normal browser tab</button>
+							<button id="browserErrorExternal">Open in another tab</button>
 						</div>
 					</div>
 				</div>
@@ -522,9 +521,7 @@
 						<span>Default search engine</span>
 						<select id="browserSearchEngine">
 							<option value="google">Google</option>
-							<option value="duckduckgo">DuckDuckGo</option>
 							<option value="bing">Bing</option>
-							<option value="brave">Brave</option>
 						</select>
 					</div>
 
@@ -563,6 +560,14 @@
 							<option value="never">Never open externally</option>
 						</select>
 					</div>
+					<div class="setting-row">
+						<span>Allow local file:// URLs in browser and apps</span>
+						<label class="switch">
+							<input type="checkbox" id="browserAllowFileUrls">
+							<span class="slider"></span>
+						</label>
+					</div>
+					<p class="browser-backend-help">Chrome may also require “Allow access to file URLs” to be enabled for the BrowOS+ extension. Local file access is security-sensitive.</p>
 
 					<h3>Browsing data</h3>
 
@@ -581,6 +586,7 @@
 				<!-- Widgets -->
 				<div class="settings-page" id="widgetsPage">
 					<h2>Widgets</h2>
+					<p class="widgets-settings-intro">Personalize your desktop glance cards. Weather is provided by Open-Meteo; location search uses Open-Meteo Geocoding.</p>
 
 					<div class="setting-row">
 						<span>Show desktop widgets</span>
@@ -597,6 +603,13 @@
 							<span class="slider"></span>
 						</label>
 					</div>
+					<div class="setting-row">
+						<label for="widgetTimeFormat">Clock time format</label>
+						<select id="widgetTimeFormat">
+							<option value="24">24-hour</option>
+							<option value="12">12-hour</option>
+						</select>
+					</div>
 
 					<div class="setting-row">
 						<span>Weather widget</span>
@@ -604,6 +617,13 @@
 							<input type="checkbox" id="widgetWeatherToggle">
 							<span class="slider"></span>
 						</label>
+					</div>
+					<div class="widget-setting-card">
+						<h3>Weather location</h3>
+						<p>Search for an area, country, state or suburb. Select a result to save its precise coordinates.</p>
+						<div class="widget-setting-controls"><input type="search" id="weatherCityInput" list="weatherCitySuggestions" placeholder="Search city, e.g. London" autocomplete="off"><datalist id="weatherCitySuggestions"></datalist><button class="setting-button" id="searchWeatherLocation" type="button">Search</button></div>
+						<div id="weatherSearchResults" class="weather-search-results" aria-live="polite"></div>
+						<button class="setting-button weather-auto-location" id="useAutomaticWeatherLocation" type="button">Use automatic location</button>
 					</div>
 
 					<div class="setting-row">
@@ -627,6 +647,12 @@
 					<div class="setting-row">
 						<span>Timezone clock color</span>
 						<input type="color" id="widgetTzColor">
+					</div>
+					<div class="widget-setting-card">
+						<h3>World clock location</h3>
+						<p>Search for a place to show its local time, including state or region differences.</p>
+						<div class="widget-setting-controls"><input type="search" id="widgetTimezoneInput" placeholder="Search a place, e.g. Turner ACT" autocomplete="off"><button class="setting-button" id="saveWidgetTimezone">Search places</button></div>
+						<div id="timezoneSearchResults" class="weather-search-results" aria-live="polite"></div>
 					</div>
 
 					<div class="setting-row">
@@ -801,6 +827,7 @@
 				</div>
 
 				<button class="store-nav active" data-tab="discover">Discover</button>
+				<button class="store-nav" data-tab="all">All apps</button>
 				<button class="store-nav" data-tab="browos">BrowOS Apps</button>
 				<button class="store-nav" data-tab="library">Library</button>
 

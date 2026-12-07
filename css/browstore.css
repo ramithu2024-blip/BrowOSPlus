@@ -904,3 +904,16 @@
 	color: var(--store-muted);
 	font-size: 13px;
 }
+.store-load-more {
+	grid-column: 1 / -1;
+	justify-self: center;
+	margin: 10px 0 24px;
+	padding: 11px 20px;
+	border: 1px solid rgba(255,255,255,.14);
+	border-radius: 12px;
+	background: rgba(255,255,255,.07);
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.store-load-more:hover { background: rgba(255,255,255,.13); }

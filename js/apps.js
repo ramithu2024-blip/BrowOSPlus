@@ -90,6 +90,19 @@ if (installedApps === null) {
 	saveApps();
 }
 
+// The Craft suite used to be added to every user's Start menu automatically.
+// Remove only those auto-installed entries once so the suite is now opt-in from BrowStore.
+const craftAppIds = [
+	"photocraft", "vectorcraft", "filmcraft", "lightcraft", "pdfcraft",
+	"effectcraft", "designcraft", "figcraft", "wordcraft", "soundcraft",
+	"deckcraft", "cadcraft", "gridcraft", "texturecraft", "craft-anything",
+];
+if (localStorage.getItem("browos-craft-preinstall-migrated") !== "yes") {
+	installedApps = installedApps.filter(function (id) { return !craftAppIds.includes(id); });
+	localStorage.setItem("browos-craft-preinstall-migrated", "yes");
+	saveApps();
+}
+
 // HELIUM WAS REPLACED BY BROWSER: keep its place in Start, desktop and taskbar
 
 function renameApp(oldId, newId) {
@@ -133,53 +146,23 @@ function renameApp(oldId, newId) {
 
 renameApp("helium", "browser");
 
-// Ensure the bundled Craft App Suite is visible in the Start menu
-
-const craftAppIds = [
-	"files",
-	"settings",
-	"photocraft",
-	"vectorcraft",
-	"filmcraft",
-	"lightcraft",
-	"pdfcraft",
-	"effectcraft",
-	"designcraft",
-	"figcraft",
-	"wordcraft",
-	"soundcraft",
-	"deckcraft",
-	"cadcraft",
-	"gridcraft",
-	"texturecraft",
-	"craft-anything",
-];
-
-let craftAppsChanged = false;
-
-craftAppIds.forEach(function (id) {
-	if (!installedApps.includes(id)) {
-		installedApps.push(id);
-		craftAppsChanged = true;
-	}
-});
-
-if (craftAppsChanged) {
-	saveApps();
-}
-
 // Finding apps
 
 function siteToApp(site) {
 	const host = new URL(site.url).hostname.replace(/^www\./, "");
+	const savedTitle = site.tabName || site.name || "";
+	const safeTitle = /^https?:\/\//i.test(savedTitle) ? host : savedTitle;
 
 	return {
 		id: site.id,
-		name: site.customName || site.name || host,
+		name: safeTitle || host,
+		tabName: safeTitle || host,
 		officialName: site.name || null,
 		category: "sites",
 		custom: true,
-		icon: site.customIcon || site.iconUrl || siteIcon(host),
+		// Don't substitute a generic favicon-service image: if this site has
+		// no real/custom icon, setIcon creates the colored initials tile.
+		icon: site.customIcon || site.iconUrl || "",
 		url: site.url,
 		website: site.url,
 	};
@@ -225,13 +208,20 @@ function hasShortcut(id) {
 
 // a neutral icon when a website has none
 
-function placeholderIcon(label) {
+function placeholderIcon(label, appKey) {
 	const letter = (label || "?").trim().charAt(0).toUpperCase() || "?";
+	const colors = ["#DC2626", "#E11D48", "#DB2777", "#9333EA", "#7C3AED", "#4F46E5", "#2563EB", "#0369A1", "#0E7490", "#0F766E", "#047857", "#15803D", "#4D7C0F", "#B45309", "#C2410C", "#475569"];
+	const key = "browos-placeholder-color:" + (appKey || label || "?");
+	let color = localStorage.getItem(key);
+	if (!colors.includes(color)) {
+		color = colors[Math.floor(Math.random() * colors.length)];
+		try { localStorage.setItem(key, color); } catch {}
+	}
 
 	const svg =
 		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
-		'<rect width="64" height="64" rx="14" fill="#3a3a44"/>' +
-		'<text x="32" y="42" font-family="Arial" font-size="30" fill="#d8d8e0" text-anchor="middle">' +
+		'<rect width="64" height="64" rx="14" fill="' + color + '"/>' +
+		'<text x="32" y="43" font-family="Arial,sans-serif" font-weight="700" font-size="32" fill="#ffffff" text-anchor="middle">' +
 		letter.replace(/[<>&"]/g, "") +
 		"</text></svg>";
 
@@ -239,12 +229,24 @@ function placeholderIcon(label) {
 }
 
 function setIcon(img, app) {
+	let name = app.tabName || app.name || app.url || "?";
+	if (/^https?:\/\//i.test(name)) {
+		try { name = new URL(name).hostname.replace(/^www\./, ""); } catch { name = "App"; }
+	}
+	const key = app.id || app.url || name;
+	// A URL is not a useful app title. If old saved data contains one, use
+	// the generated title initial rather than presenting a misleading URL favicon.
+	const urlWasUsedAsTitle = app.custom && /^https?:\/\//i.test(app.name || "") && !app.tabName;
+	if (!app.icon || urlWasUsedAsTitle) {
+		img.src = placeholderIcon(name, key);
+		return;
+	}
 	img.src = app.icon;
 
 	img.addEventListener(
 		"error",
 		function () {
-			img.src = placeholderIcon(app.name);
+			img.src = placeholderIcon(name, key);
 		},
 		{ once: true }
 	);
@@ -594,8 +596,12 @@ function renderAppsPanel() {
 		setIcon(icon, app);
 
 		const name = document.createElement("span");
-
-		name.textContent = app.name;
+		let hostname = "";
+		try { hostname = new URL(app.url).hostname.replace(/^www\./, ""); } catch {}
+		let displayName = app.custom ? (app.tabName || app.name || hostname) : app.name;
+		if (app.custom && /^https?:\/\//i.test(displayName)) displayName = hostname || "Website";
+		name.textContent = displayName;
+		tile.title = displayName;
 
 		tile.append(icon, name);
 
@@ -618,6 +624,7 @@ function renderAppsPanel() {
 
 	searchApps();
 }
+
 
 // Files, Settings and BrowStore in the Start menu
 

@@ -5,7 +5,8 @@
 // stays in the taskbar and a popup keeps coming back until BrowOS is updated.
 // Store installs update automatically and never run this.
 
-const updateFileUrl = "https://browos.pages.dev/version.json";
+const githubReleaseUrl = "https://api.github.com/repos/ramithu2024-blip/BrowOSPlus/releases/latest";
+const githubReleasesPage = "https://github.com/ramithu2024-blip/BrowOSPlus/releases";
 
 const oneHour = 60 * 60 * 1000;
 
@@ -106,7 +107,7 @@ document.getElementById("updateDownload").addEventListener("click", function () 
 	const info = waitingUpdate();
 
 	if (info) {
-		window.open(info.download, "_blank", "noopener");
+		window.open(info.download || githubReleasesPage, "_blank", "noopener");
 	}
 
 	// the button stays until BrowOS is really updated
@@ -138,33 +139,39 @@ async function checkForUpdate() {
 	localStorage.setItem("browos-update-checked", Date.now() - oneDay + oneHour);
 
 	try {
-		const response = await fetch(updateFileUrl, { cache: "no-store", credentials: "omit" });
+		const response = await fetch(githubReleaseUrl, {
+			cache: "no-store",
+			credentials: "omit",
+			headers: { Accept: "application/vnd.github+json" },
+		});
 
 		if (!response.ok) {
 			return;
 		}
 
-		const info = await response.json();
+		const release = await response.json();
+		const version = String(release.tag_name || "").replace(/^v/i, "");
+		const assets = Array.isArray(release.assets) ? release.assets : [];
+		const fullAsset = assets.find(asset => /full.*\.zip$/i.test(asset.name)) || assets.find(asset => /\.zip$/i.test(asset.name));
 
 		localStorage.setItem("browos-update-checked", Date.now());
 
 		// only real versions and safe links
 
 		if (
-			typeof info.version !== "string" ||
-			!/^\d+(\.\d+)*$/.test(info.version) ||
-			!/^https:\/\//i.test(info.download || "")
+			!/^\d+(\.\d+)*$/.test(version) ||
+			!/^https:\/\//i.test(fullAsset?.browser_download_url || release.html_url || "")
 		) {
 			return;
 		}
 
-		if (isNewerVersion(info.version, currentVersion())) {
+		if (isNewerVersion(version, currentVersion())) {
 			localStorage.setItem(
 				"browos-update-info",
 				JSON.stringify({
-					version: info.version,
-					notes: typeof info.notes === "string" ? info.notes : "",
-					download: info.download,
+					version,
+					notes: typeof release.body === "string" ? release.body : "",
+					download: fullAsset?.browser_download_url || release.html_url,
 				})
 			);
 		} else {
@@ -173,7 +180,7 @@ async function checkForUpdate() {
 			localStorage.removeItem("browos-update-later");
 		}
 	} catch (error) {
-		// offline or the website can't be reached: try again later
+		// GitHub can be unavailable, rate-limited or blocked; retry next hour.
 	}
 }
 

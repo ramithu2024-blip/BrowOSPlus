@@ -123,6 +123,20 @@
 	background: var(--accent);
 }
 
+.widgets-settings-intro { margin: -7px 0 18px; color: rgba(255,255,255,.62); font-size: 13px; line-height: 1.5; }
+.widget-setting-card { margin: 12px 0; padding: 16px; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; background: linear-gradient(135deg, rgba(255,255,255,.07), rgba(255,255,255,.025)); }
+.widget-setting-card h3 { margin: 0 0 5px; color: rgba(255,255,255,.92); font-size: 14px; }
+.widget-setting-card p { margin: 0 0 12px; color: rgba(255,255,255,.58); font-size: 12px; line-height: 1.5; }
+.widget-setting-controls { display: flex; gap: 9px; align-items: center; }
+.widget-setting-controls input[type="text"] { min-width: 0; flex: 1; padding: 9px 11px; border: 1px solid rgba(255,255,255,.14); border-radius: 9px; background: rgba(0,0,0,.18); color: white; font: inherit; }
+.widget-setting-controls input[type="text"]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.widget-setting-controls .setting-button { margin: 0; white-space: nowrap; }
+.weather-search-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 7px; margin-top: 10px; max-height: 340px; overflow-y: auto; color: rgba(255,255,255,.62); font-size: 12px; }
+.weather-place-result { padding: 9px 10px; text-align: left; border: 1px solid rgba(255,255,255,.1); border-radius: 9px; background: rgba(255,255,255,.045); color: rgba(255,255,255,.86); cursor: pointer; }
+.weather-place-result:hover { border-color: var(--accent); background: rgba(255,255,255,.09); }
+.weather-auto-location { margin: 10px 0 0; }
+@media (max-width: 560px) { .widget-setting-controls { align-items: stretch; flex-direction: column; } }
+
 /* Wallpapers */
 
 .wallpaper-list {

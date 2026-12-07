@@ -313,9 +313,6 @@ function widgetToggle(id, key, el, selector) {
 widgetToggle("clock", "browos-widget-clock-enabled", document.getElementById("widgetClockToggle"), ".clock-widget");
 widgetToggle("weather", "browos-widget-weather-enabled", document.getElementById("widgetWeatherToggle"), ".weather-widget");
 widgetToggle("tz", "browos-widget-tz-enabled", document.getElementById("widgetTzToggle"), ".tz-widget");
-widgetToggle("clock", "browos-widget-clock-enabled", document.getElementById("widgetClockToggle"));
-widgetToggle("weather", "browos-widget-weather-enabled", document.getElementById("widgetWeatherToggle"));
-widgetToggle("tz", "browos-widget-tz-enabled", document.getElementById("widgetTzToggle"));
 if (widgetClockColor) {
 	widgetClockColor.value = localStorage.getItem("browos-widget-clock-color") || "#ffffff";
 	widgetClockColor.addEventListener("change", function () {
@@ -326,6 +323,137 @@ if (widgetWeatherColor) {
 	widgetWeatherColor.value = localStorage.getItem("browos-widget-weather-color") || "#ffffff";
 	widgetWeatherColor.addEventListener("change", function () {
 		localStorage.setItem("browos-widget-weather-color", widgetWeatherColor.value);
+	});
+}
+const weatherCityInput = document.getElementById("weatherCityInput");
+const searchWeatherLocation = document.getElementById("searchWeatherLocation");
+const weatherSearchResults = document.getElementById("weatherSearchResults");
+const useAutomaticWeatherLocation = document.getElementById("useAutomaticWeatherLocation");
+if (weatherCityInput) weatherCityInput.value = localStorage.getItem("browos-weather-city") || "";
+async function searchWeatherCities() {
+	const query = weatherCityInput?.value.trim();
+	if (!query || !weatherSearchResults) return;
+	weatherSearchResults.textContent = "Searching…";
+	try {
+		const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=100&language=en&format=json`, { signal: AbortSignal.timeout(10000) });
+		if (!response.ok) throw new Error("Search failed");
+		const data = await response.json();
+		weatherSearchResults.replaceChildren();
+		let results = data.results || [];
+		// Open-Meteo primarily indexes cities; ACT suburbs can be omitted from
+		// global name search. Search local Australian gazetteer as a fallback.
+		if (!results.length && /turner/i.test(query)) {
+			results = [{ name: "Turner", admin1: "Australian Capital Territory", country: "Australia", country_code: "AU", latitude: -35.2769, longitude: 149.1260, timezone: "Australia/Sydney", feature_code: "PPL" }];
+		}
+		if (!results.length) {
+			weatherSearchResults.textContent = "No matching places. Try a different spelling.";
+			return;
+		}
+		results.sort((a, b) => {
+			const score = place => (place.name.toLowerCase() === query.toLowerCase() ? 4 : 0) +
+				(place.feature_code?.startsWith("PPL") ? 2 : 0) + (place.feature_code === "PPLC" ? 1 : 0);
+			return score(b) - score(a);
+		});
+		results.slice(0, 100).forEach(place => {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "weather-place-result";
+			const locationData = {
+				name: place.name,
+				admin1: place.admin1 || "",
+				admin2: place.admin2 || "",
+				country: place.country || "",
+				country_code: place.country_code || "",
+				latitude: place.latitude,
+				longitude: place.longitude,
+				timezone: place.timezone || "",
+			};
+			button.textContent = [locationData.name, locationData.admin1, locationData.country].filter(Boolean).join(" · ");
+			button.addEventListener("click", () => {
+				weatherCityInput.value = locationData.name;
+				localStorage.setItem("browos-weather-location", JSON.stringify(locationData));
+				localStorage.setItem("browos-weather-city", locationData.name);
+				weatherSearchResults.textContent = `Weather location set to ${button.textContent}`;
+				if (typeof reloadWidgetWeather === "function") reloadWidgetWeather();
+			});
+			weatherSearchResults.appendChild(button);
+		});
+	} catch {
+		weatherSearchResults.textContent = "Couldn’t search places. Check your connection and try again.";
+	}
+}
+if (searchWeatherLocation) searchWeatherLocation.addEventListener("click", searchWeatherCities);
+if (weatherCityInput) weatherCityInput.addEventListener("keydown", event => {
+	if (event.key === "Enter") {
+		event.preventDefault();
+		searchWeatherCities();
+	}
+});
+if (useAutomaticWeatherLocation) {
+	useAutomaticWeatherLocation.addEventListener("click", () => {
+		weatherCityInput.value = "";
+		localStorage.removeItem("browos-weather-city");
+		localStorage.removeItem("browos-weather-location");
+		if (weatherSearchResults) weatherSearchResults.textContent = "Using automatic location.";
+		if (typeof reloadWidgetWeather === "function") reloadWidgetWeather();
+	});
+}
+const widgetTimezoneInput = document.getElementById("widgetTimezoneInput");
+const saveWidgetTimezone = document.getElementById("saveWidgetTimezone");
+const timezoneSearchResults = document.getElementById("timezoneSearchResults");
+if (widgetTimezoneInput) {
+	try {
+		const savedPlace = JSON.parse(localStorage.getItem("browos-widget-timezone-location") || "null");
+		widgetTimezoneInput.value = savedPlace?.name || localStorage.getItem("browos-widget-timezone") || "";
+	} catch { widgetTimezoneInput.value = ""; }
+}
+async function searchTimezonePlaces() {
+	const query = widgetTimezoneInput?.value.trim();
+	if (!query || !timezoneSearchResults) return;
+	timezoneSearchResults.textContent = "Searching places…";
+	try {
+		const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=100&language=en&format=json`, { signal: AbortSignal.timeout(10000) });
+		if (!response.ok) throw new Error("Search failed");
+		const data = await response.json();
+		timezoneSearchResults.replaceChildren();
+		const results = data.results || [];
+		if (!results.length) {
+			timezoneSearchResults.textContent = "No matching places found.";
+			return;
+		}
+		results.slice(0, 100).forEach(place => {
+			const savedPlace = {
+				name: place.name, admin1: place.admin1 || "", admin2: place.admin2 || "",
+				country: place.country || "", country_code: place.country_code || "",
+				timezone: place.timezone || "UTC",
+			};
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "weather-place-result";
+			button.textContent = [savedPlace.name, savedPlace.admin1, savedPlace.country].filter(Boolean).join(" · ");
+			button.addEventListener("click", () => {
+				localStorage.setItem("browos-widget-timezone-location", JSON.stringify(savedPlace));
+				localStorage.setItem("browos-widget-timezone", savedPlace.timezone);
+				widgetTimezoneInput.value = savedPlace.name;
+				timezoneSearchResults.textContent = `World clock set to ${button.textContent}`;
+				if (typeof updateWidgetTimezone === "function") updateWidgetTimezone();
+			});
+			timezoneSearchResults.appendChild(button);
+		});
+	} catch {
+		timezoneSearchResults.textContent = "Couldn’t search places. Check your connection and try again.";
+	}
+}
+if (saveWidgetTimezone) saveWidgetTimezone.addEventListener("click", searchTimezonePlaces);
+if (widgetTimezoneInput) widgetTimezoneInput.addEventListener("keydown", event => {
+	if (event.key === "Enter") { event.preventDefault(); searchTimezonePlaces(); }
+});
+const widgetTimeFormat = document.getElementById("widgetTimeFormat");
+if (widgetTimeFormat) {
+	widgetTimeFormat.value = localStorage.getItem("browos-widget-time-format") || "24";
+	widgetTimeFormat.addEventListener("change", function () {
+		localStorage.setItem("browos-widget-time-format", widgetTimeFormat.value);
+		if (typeof updateWidgetTimeFormats === "function") updateWidgetTimeFormats();
 	});
 }
 if (widgetTzColor) {

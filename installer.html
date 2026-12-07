@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Get BrowOS+</title>
+	<style>
+		:root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #11131c; color: #f6f5ff; }
+		* { box-sizing: border-box; }
+		body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; background: radial-gradient(ellipse at 50% 0, #37306c 0, transparent 55%), #11131c; }
+		main { width: min(780px, 100%); }
+		header { text-align: center; margin-bottom: 28px; }
+		header img { width: 72px; height: 72px; }
+		h1 { margin: 12px 0 6px; font-size: clamp(32px, 7vw, 52px); letter-spacing: -2px; }
+		header p, .card p { color: #b7b5c8; line-height: 1.6; }
+		.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+		.card { padding: 24px; border: 1px solid #ffffff20; border-radius: 20px; background: #ffffff0b; box-shadow: 0 18px 50px #0004; }
+		.badge { color: #b9aaff; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+		h2 { margin: 9px 0 4px; }
+		ul { min-height: 82px; padding-left: 19px; color: #deddeb; line-height: 1.8; font-size: 14px; }
+		a.button { display: block; margin-top: 18px; padding: 12px 16px; text-align: center; text-decoration: none; color: white; font-weight: 700; border-radius: 11px; background: #7357e8; }
+		a.button:hover { background: #846af2; }
+		.slim a.button { background: #303449; }
+		#status { text-align: center; min-height: 24px; margin-top: 20px; color: #c9c4dd; font-size: 13px; }
+		footer { text-align: center; margin-top: 20px; font-size: 13px; }
+		footer a { color: #b9aaff; }
+	</style>
+</head>
+<body>
+<main>
+	<header>
+		<img src="icons/browos-logo.png" alt="">
+		<h1>Get BrowOS+</h1>
+		<p id="releaseInfo">Checking the latest GitHub release…</p>
+	</header>
+	<section class="cards">
+		<article class="card">
+			<div class="badge">Recommended · Full</div>
+			<h2>BrowOS+ with proxy</h2>
+			<p>Includes BrowOS+ and the local compatibility proxy for websites that allow proxying.</p>
+			<ul><li>Desktop and built-in apps</li><li>Browser compatibility backend</li><li>Platform launchers where provided</li></ul>
+			<a class="button" id="fullDownload" href="https://github.com/ramithu2024-blip/BrowOSPlus/releases/latest">Get the full release</a>
+		</article>
+		<article class="card slim">
+			<div class="badge">Lightweight · Slim</div>
+			<h2>BrowOS+ without proxy</h2>
+			<p>Frontend-only package. No backend or proxy; some sites that block embedding may not load.</p>
+			<ul><li>Smaller download</li><li>Open index.html or host as a static site</li><li>Reduced browser compatibility</li></ul>
+			<a class="button" id="slimDownload" href="https://github.com/ramithu2024-blip/BrowOSPlus/releases/latest">Get the slim release</a>
+		</article>
+	</section>
+	<div id="status" aria-live="polite"></div>
+	<footer><a href="https://github.com/ramithu2024-blip/BrowOSPlus/releases">All releases and source code</a></footer>
+</main>
+<script>
+	(async function () {
+		const releaseUrl = "https://api.github.com/repos/ramithu2024-blip/BrowOSPlus/releases/latest";
+		try {
+			const response = await fetch(releaseUrl, { headers: { Accept: "application/vnd.github+json" } });
+			if (!response.ok) throw new Error("Release lookup failed");
+			const release = await response.json();
+			document.getElementById("releaseInfo").textContent = `Latest: ${release.name || release.tag_name}${release.published_at ? " · " + new Date(release.published_at).toLocaleDateString() : ""}`;
+			const assets = release.assets || [];
+			const full = assets.find(a => /full.*\.zip$/i.test(a.name));
+			const slim = assets.find(a => /slim.*\.zip$/i.test(a.name));
+			if (full) document.getElementById("fullDownload").href = full.browser_download_url;
+			if (slim) document.getElementById("slimDownload").href = slim.browser_download_url;
+			document.getElementById("status").textContent = full && slim ? "Both downloads are ready." : "Release assets are not published yet. The links open the GitHub releases page.";
+		} catch {
+			document.getElementById("releaseInfo").textContent = "Download the latest release from GitHub.";
+			document.getElementById("status").textContent = "Could not check GitHub right now; use the release links to browse available downloads.";
+		}
+	})();
+</script>
+</body>
+</html>

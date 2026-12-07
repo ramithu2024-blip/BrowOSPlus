@@ -15,6 +15,7 @@ setTimeout(function () {
 	const newTabUrlInput = document.getElementById("browserNewTabUrl");
 	const fallbackSelect = document.getElementById("browserExternalFallback");
 	const adBlockerToggle = document.getElementById("browserAdBlocker");
+	const fileUrlsToggle = document.getElementById("browserAllowFileUrls");
 
 	if (urlInput) {
 		urlInput.value = B.backendUrl;
@@ -77,6 +78,10 @@ setTimeout(function () {
 	if (adBlockerToggle) {
 		adBlockerToggle.checked = B.adBlocker;
 		adBlockerToggle.addEventListener("change", () => { B.adBlocker = adBlockerToggle.checked; });
+	}
+	if (fileUrlsToggle) {
+		fileUrlsToggle.checked = B.allowFileUrls;
+		fileUrlsToggle.addEventListener("change", () => { B.allowFileUrls = fileUrlsToggle.checked; });
 	}
 
 	const clearHistoryBtn = document.getElementById("browserClearHistory");

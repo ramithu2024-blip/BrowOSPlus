@@ -39,6 +39,30 @@
 	font-weight: 600;
 }
 
+.weather-widget {
+	min-width: 220px;
+	padding: 14px 16px;
+	background: linear-gradient(145deg, rgba(67, 108, 180, .32), rgba(30, 36, 54, .72));
+	border-color: rgba(255, 255, 255, .2);
+	box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+}
+
+.weather-card-top { display: flex; align-items: center; gap: 9px; color: rgba(255,255,255,.8); font-size: 12px; }
+.weather-icon { font-size: 22px; }
+.weather-temp { margin-top: 5px; font-size: 38px; line-height: 1.1; font-weight: 650; letter-spacing: -1.5px; }
+.weather-summary { margin-top: 3px; font-size: 13px; color: rgba(255,255,255,.9); }
+.weather-meta { margin-top: 12px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,.14); font-size: 11px; line-height: 1.45; color: rgba(255,255,255,.68); }
+.clock-widget { min-width: 190px; padding: 15px 17px; background: linear-gradient(145deg, rgba(116,85,198,.3), rgba(37,34,58,.76)); border-color: rgba(255,255,255,.18); box-shadow: 0 12px 32px rgba(0,0,0,.18); }
+.clock-card-label,.timezone-card-label { font-size: 10px; letter-spacing: 1.4px; font-weight: 700; color: rgba(255,255,255,.58); }
+.clock-widget .widget-time { margin-top: 7px; font-size: 32px; line-height: 1.1; letter-spacing: -1px; }
+.clock-widget .widget-date { margin-top: 5px; color: rgba(255,255,255,.72); font-size: 12px; }
+.tz-widget { min-width: 190px; padding: 14px 16px; background: linear-gradient(145deg, rgba(36,143,133,.28), rgba(29,48,55,.78)); border-color: rgba(255,255,255,.18); box-shadow: 0 12px 32px rgba(0,0,0,.18); }
+.timezone-card-label { margin-bottom: 10px; }
+.timezone-local,.timezone-selected { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; }
+.timezone-local { border-bottom: 1px solid rgba(255,255,255,.12); color: rgba(255,255,255,.62); font-size: 11px; }
+.timezone-selected { color: rgba(255,255,255,.76); font-size: 11px; }
+.timezone-local strong,.timezone-selected strong { color: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; }
+
 .desktop-widget {
 	position: relative;
 }

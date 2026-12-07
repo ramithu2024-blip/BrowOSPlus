@@ -1,0 +1,38 @@
+name: Build release packages
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate release tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          node -e 'if (!/^\d+(\.\d+)*$/.test(process.argv[1])) process.exit(1)' "$VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Build full and slim archives
+        run: |
+          mkdir -p dist/full dist/slim
+          git archive --format=tar HEAD | tar -xf - -C dist/full
+          git archive --format=tar HEAD | tar -xf - -C dist/slim
+          rm -rf dist/slim/backend dist/slim/proxy
+          rm -f dist/slim/start-browos.sh dist/slim/start-browos.bat
+          (cd dist/full && zip -qr "../../BrowOSPlus-${VERSION}-full.zip" .)
+          (cd dist/slim && zip -qr "../../BrowOSPlus-${VERSION}-slim.zip" .)
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "BrowOSPlus-${VERSION}-full.zip" \
+            "BrowOSPlus-${VERSION}-slim.zip" \
+            --title "BrowOS+ ${VERSION}" \
+            --generate-notes

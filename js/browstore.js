@@ -23,19 +23,19 @@ let detailsAppId = null;
 
 const tabTitles = {
 	discover: "Discover",
+	all: "All apps",
 	browos: "BrowOS Apps",
 	library: "Library",
 };
 
 // Discover
 
-// Curated websites, empty for now. Add one per line, for example:
-// { url: "https://example.com" },
-// { url: "https://example.com", sponsored: true },
-// Names and icons come from the website itself.
-// Any paid placement must have sponsored: true, it shows a "Sponsored" label.
-
-const discoverList = [];
+// Curated Discover picks; this is intentionally a short, quick-loading selection.
+const discoverList = [
+	{ url: "https://www.wikipedia.org/" },
+	{ url: "https://www.photopea.com/" },
+	{ url: "https://www.archive.org/" },
+];
 
 function discoverApps() {
 	return discoverList
@@ -303,6 +303,13 @@ function appsForTab() {
 		});
 	}
 
+	if (storeTab === "all") {
+		return appCatalog
+			.concat(installedApps.map(getApp).filter(function (app) { return app && app.custom; }))
+			.filter(function (app, index, apps) { return apps.findIndex(function (other) { return other.id === app.id; }) === index; })
+			.sort(function (a, b) { return a.name.localeCompare(b.name); });
+	}
+
 	if (storeTab === "library") {
 		return installedApps
 			.map(getApp)
@@ -326,9 +333,25 @@ function renderStore() {
 
 	storeGrid.innerHTML = "";
 
-	apps.forEach(function (app) {
+	// Render in small batches so a large catalog doesn't create hundreds of
+	// image requests and DOM nodes at once. Search results remain complete.
+	const pageSize = 24;
+	const visibleApps = apps.slice(0, pageSize);
+	visibleApps.forEach(function (app) {
 		storeGrid.appendChild(makeStoreCard(app));
 	});
+	if (apps.length > visibleApps.length) {
+		let shown = visibleApps.length;
+		const more = makeElement("button", "store-load-more", `Show more (${apps.length - shown} remaining)`);
+		more.addEventListener("click", function () {
+			const next = apps.slice(shown, shown + pageSize);
+			next.forEach(function (app) { storeGrid.appendChild(makeStoreCard(app)); });
+			shown += next.length;
+			if (shown >= apps.length) more.remove();
+			else more.textContent = `Show more (${apps.length - shown} remaining)`;
+		});
+		storeGrid.appendChild(more);
+	}
 
 	// Discover is empty for now: 4 "Coming soon" cards
 
@@ -580,7 +603,8 @@ async function readOfficialPage(url) {
 
 	const info = {
 		description: meta("description") || meta("og:description"),
-		name: meta("og:site_name") || meta("application-name") || (page.title || "").trim(),
+		name: (page.title || "").trim() || meta("og:site_name") || meta("application-name") || "",
+		tabName: (page.title || "").trim(),
 		icon: link("icon"),
 		screenshots: [],
 	};
@@ -1189,12 +1213,14 @@ async function createWebsite(url, customName, customIcon) {
 	// try to get the site's own name and icon, it's fine if the site doesn't allow it
 
 	let officialName = null;
+	let tabName = null;
 	let officialIcon = null;
 
 	try {
 		const page = await readOfficialPage(url);
 
 		officialName = page.name || null;
+		tabName = page.tabName || null;
 
 		if (/^https?:\/\//i.test(page.icon)) {
 			officialIcon = page.icon;
@@ -1207,6 +1233,7 @@ async function createWebsite(url, customName, customIcon) {
 		id: "site-" + Date.now(),
 		url: url,
 		name: officialName,
+		tabName: tabName,
 		iconUrl: officialIcon,
 		customName: customName,
 		customIcon: customIcon,

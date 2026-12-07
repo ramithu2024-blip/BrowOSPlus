@@ -24,7 +24,12 @@ function freeDesktopSpot() {
 }
 
 function renderDesktop() {
-	desktopArea.innerHTML = "";
+	// Rebuild only shortcuts. The desktop also owns persistent layers (widgets,
+	// overlays, etc.); clearing all its contents made widgets disappear whenever
+	// the app list changed.
+	desktopArea.querySelectorAll(".desktop-icon").forEach(function (icon) {
+		icon.remove();
+	});
 
 	desktopShortcuts.forEach(function (shortcut) {
 		const app = getApp(shortcut.id);
