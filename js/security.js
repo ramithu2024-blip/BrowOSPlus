@@ -4,6 +4,7 @@
 	const unlockForm = document.getElementById("browosUnlockForm");
 	const unlockInput = document.getElementById("browosUnlockCredential");
 	const lockError = document.getElementById("browosLockError");
+	const unlockButton = unlockForm.querySelector('button[type="submit"]');
 	const enabledToggle = document.getElementById("lockEnabledToggle");
 	const credentialInput = document.getElementById("lockCredential");
 	const methodSelect = document.getElementById("lockMethod");
@@ -71,8 +72,10 @@
 		await showAlert("Login saved. BrowOS+ stores only a salted verifier; forgotten credentials cannot be recovered.");
 	});
 
+	let checkingLogin = false;
 	unlockForm.addEventListener("submit", async event => {
 		event.preventDefault();
+		if (checkingLogin) return;
 		if (!localStorage.getItem(storageKey)) {
 			lockError.textContent = "No saved login was found. Clear BrowOS+ data to reset the lock.";
 			return;
@@ -82,6 +85,10 @@
 			startLockoutCountdown();
 			return;
 		}
+		checkingLogin = true;
+		unlockButton.disabled = true;
+		unlockButton.textContent = "Checking…";
+		lockError.textContent = "Checking…";
 		try {
 			const saved = JSON.parse(localStorage.getItem(storageKey));
 			const candidate = await derive(unlockInput.value, new Uint8Array(saved.salt));
@@ -101,6 +108,9 @@
 		} else {
 			lockError.textContent = `Incorrect password or PIN. ${4 - failures} ${4 - failures === 1 ? "attempt" : "attempts"} remaining.`;
 		}
+		checkingLogin = false;
+		unlockButton.disabled = Date.now() < Number(localStorage.getItem("browos-lockout-until") || 0);
+		unlockButton.textContent = "Unlock";
 		unlockInput.select();
 	});
 
@@ -112,9 +122,12 @@
 			if (!remaining) {
 				clearInterval(lockoutTimer);
 				lockError.textContent = "";
+				unlockButton.disabled = false;
+				unlockButton.textContent = "Unlock";
 				unlockInput.focus();
 				return;
 			}
+			unlockButton.disabled = true;
 			const seconds = Math.ceil(remaining / 1000);
 			lockError.textContent = `Too many attempts. Try again in 0:${String(seconds).padStart(2, "0")}.`;
 		};
