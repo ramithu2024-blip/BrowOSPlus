@@ -20,6 +20,7 @@ const storeToast = document.getElementById("storeToast");
 
 let storeTab = "discover";
 let detailsAppId = null;
+let selectedCategory = "all";
 
 const tabTitles = {
 	discover: "Discover",
@@ -30,35 +31,11 @@ const tabTitles = {
 
 // Discover
 
-// Curated Discover picks; this is intentionally a short, quick-loading selection.
-const discoverList = [
-	{ url: "https://www.wikipedia.org/" },
-	{ url: "https://www.photopea.com/" },
-	{ url: "https://www.archive.org/" },
-];
+// Pick five random apps from the complete catalog for Discover.
+const discoverList = appCatalog.slice().sort(() => Math.random() - 0.5).slice(0, 5);
 
 function discoverApps() {
-	return discoverList
-		.map(function (entry, index) {
-			const url = normalizeUrl(entry.url || "");
-
-			if (!url) {
-				return null;
-			}
-
-			const host = new URL(url).hostname.replace(/^www\./, "");
-
-			return {
-				id: "discover-" + index,
-				name: host,
-				icon: siteIcon(host),
-				url: url,
-				website: url,
-				sponsored: Boolean(entry.sponsored),
-				discover: true,
-			};
-		})
-		.filter(Boolean);
+	return discoverList;
 }
 
 // the library id of an app: Discover websites live in the library as normal websites
@@ -307,6 +284,7 @@ function appsForTab() {
 		return appCatalog
 			.concat(installedApps.map(getApp).filter(function (app) { return app && app.custom; }))
 			.filter(function (app, index, apps) { return apps.findIndex(function (other) { return other.id === app.id; }) === index; })
+			.filter(function (app) { return selectedCategory === "all" || app.category === selectedCategory; })
 			.sort(function (a, b) { return a.name.localeCompare(b.name); });
 	}
 
@@ -328,6 +306,8 @@ function renderStore() {
 	const text = storeSearch.value.toLowerCase().trim();
 
 	const apps = appsForTab();
+	const categoryFilter = document.getElementById("storeCategoryFilter");
+	if (categoryFilter) categoryFilter.hidden = !(storeTab === "all" && !text);
 
 	storeHeading.textContent = text ? "Results" : tabTitles[storeTab];
 
@@ -380,6 +360,20 @@ function renderStore() {
 	} else {
 		storeMessage.hidden = true;
 	}
+}
+
+const storeCategoryFilter = document.getElementById("storeCategoryFilter");
+if (storeCategoryFilter) {
+	Array.from(new Set(appCatalog.map(app => app.category).filter(Boolean))).sort().forEach(category => {
+		const option = document.createElement("option");
+		option.value = category;
+		option.textContent = category[0].toUpperCase() + category.slice(1);
+		storeCategoryFilter.appendChild(option);
+	});
+	storeCategoryFilter.addEventListener("change", function () {
+		selectedCategory = this.value;
+		renderStore();
+	});
 }
 
 function makeStoreCard(app) {
@@ -513,6 +507,43 @@ storeNavButtons.forEach(function (button) {
 // Small message at the bottom
 
 let toastTimer = null;
+const storeToastHome = storeToast.parentElement;
+
+function positionStoreToast() {
+	if (!storeToast.classList.contains("store-toast-floating")) return;
+	const taskbar = document.querySelector(".taskbar");
+	const rect = taskbar && !taskbar.classList.contains("hidden") ? taskbar.getBoundingClientRect() : null;
+	storeToast.style.left = "";
+	storeToast.style.right = "";
+	storeToast.style.top = "";
+	storeToast.style.bottom = "";
+	storeToast.style.transform = "";
+	const pos = localStorage.getItem("browos-taskbar-position") || "bottom";
+	if (!rect || pos === "bottom") {
+		storeToast.style.left = "50%";
+		storeToast.style.bottom = rect ? `${window.innerHeight - rect.top + 12}px` : "24px";
+		storeToast.style.transform = "translateX(-50%)";
+	} else if (pos === "top") {
+		storeToast.style.left = "50%";
+		storeToast.style.top = `${rect.bottom + 12}px`;
+		storeToast.style.transform = "translateX(-50%)";
+	} else if (pos === "left") {
+		storeToast.style.left = `${rect.right + 12}px`;
+		storeToast.style.top = "50%";
+		storeToast.style.transform = "translateY(-50%)";
+	} else {
+		storeToast.style.right = `${window.innerWidth - rect.left + 12}px`;
+		storeToast.style.top = "50%";
+		storeToast.style.transform = "translateY(-50%)";
+	}
+}
+
+function hideStoreToast() {
+	storeToast.hidden = true;
+	storeToast.classList.remove("store-toast-floating");
+	storeToast.removeAttribute("style");
+	if (storeToast.parentElement !== storeToastHome) storeToastHome.appendChild(storeToast);
+}
 
 function showToast(text, actions) {
 	storeToast.innerHTML = "";
@@ -525,20 +556,25 @@ function showToast(text, actions) {
 		button.addEventListener("click", function () {
 			action[1]();
 
-			storeToast.hidden = true;
+			hideStoreToast();
 		});
 
 		storeToast.appendChild(button);
 	});
 
+	document.body.appendChild(storeToast);
+	storeToast.classList.add("store-toast-floating");
 	storeToast.hidden = false;
+	positionStoreToast();
 
 	clearTimeout(toastTimer);
 
 	toastTimer = setTimeout(function () {
-		storeToast.hidden = true;
+		hideStoreToast();
 	}, 6000);
 }
+
+window.addEventListener("resize", positionStoreToast);
 
 // Official app info
 
@@ -1164,6 +1200,14 @@ function normalizeUrl(text) {
 
 	if (value === "") {
 		return null;
+	}
+
+	if (/^file:\/\//i.test(value)) {
+		if (localStorage.getItem("browos-browser-allow-file-urls") !== "on") return null;
+		try {
+			const localFile = new URL(value);
+			return localFile.protocol === "file:" ? localFile.href : null;
+		} catch { return null; }
 	}
 
 	if (!/^[a-z]+:\/\//i.test(value)) {

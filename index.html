@@ -250,6 +250,7 @@
 				<div class="settings-nav" data-page="taskbarPage">Taskbar</div>
 				<div class="settings-nav" data-page="widgetsPage">Widgets</div>
 				<div class="settings-nav" data-page="browserPage">Browser</div>
+				<div class="settings-nav" data-page="securityPage">Security</div>
 				<div class="settings-nav" data-page="aboutPage">About & Credits</div>
 			</div>
 
@@ -660,6 +661,26 @@
 					</div>
 				</div>
 
+				<div class="settings-page" id="securityPage">
+					<h2>Security</h2>
+					<p>Lock BrowOS+ with Ctrl+L. This protects the current interface only; it is not a substitute for your device account password. Someone with access to browser storage can bypass it.</p>
+					<div class="setting-row">
+						<span>Enable password login</span>
+						<label class="switch"><input type="checkbox" id="lockEnabledToggle"><span class="slider"></span></label>
+					</div>
+					<div class="setting-row">
+						<label for="lockMethod">Login method</label>
+						<select id="lockMethod"><option value="password">Password</option><option value="pin">PIN</option></select>
+					</div>
+					<div class="setting-row">
+						<label for="lockCredential">New password or PIN</label>
+						<input id="lockCredential" type="password" autocomplete="new-password" minlength="4">
+					</div>
+					<div class="setting-row"><button class="setting-button" id="saveLockCredential" type="button">Save login</button></div>
+					<p>A forgotten password/PIN cannot be recovered. Use “Delete all data” to remove it.</p>
+					<button class="reset-button" id="securityClearDataButton" type="button">Delete all data</button>
+				</div>
+
 				<!-- About & Credits -->
 				<div class="settings-page" id="aboutPage">
 					<h2>About & Credits</h2>
@@ -855,6 +876,7 @@
 
 						<input id="storeSearch" type="text" placeholder="Search store" spellcheck="false">
 					</label>
+					<select id="storeCategoryFilter" aria-label="Filter apps by category" hidden><option value="all">All categories</option></select>
 				</div>
 
 				<div class="store-page" id="storePage">
@@ -1014,6 +1036,15 @@
 
 <!-- Cursor -->
 <div class="fake-cursor hide" id="fakeCursor"></div>
+<div id="browosLockScreen" class="browos-lock-screen" hidden>
+	<form id="browosUnlockForm" class="browos-lock-card">
+		<h1>BrowOS+ is locked</h1>
+		<p>Enter your password or PIN to continue.</p>
+		<input id="browosUnlockCredential" type="password" autocomplete="current-password" required aria-label="Password or PIN">
+		<p id="browosLockError" role="alert"></p>
+		<button type="submit">Unlock</button>
+	</form>
+</div>
 <script src="js/start-menu.js"></script>
 <script src="js/clock.js"></script>
 <script src="js/files.js"></script>
@@ -1039,6 +1070,7 @@
 <script src="js/main.js"></script>
 <script src="js/widgets.js"></script>
 <script src="js/browstore.js"></script>
+<script src="js/security.js"></script>
 <script src="js/task-manager.js"></script>
 <script src="js/update.js"></script>
 <script src="js/whats-new.js"></script>

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>2048 — BrowOS+</title>
+	<link rel="stylesheet" href="style.css">
+</head>
+<body>
+	<main class="game">
+		<header><div><h1>2048</h1><p>Join the tiles. Get to 2048!</p></div><div class="score-box">SCORE<strong id="score">0</strong></div></header>
+		<div class="toolbar"><button id="newGame">New game</button><span id="message" aria-live="polite">Use arrow keys or swipe</span></div>
+		<div class="board" id="board" role="grid" aria-label="2048 game board"></div>
+		<footer>Move the tiles with your arrow keys. Every move adds a new tile.</footer>
+	</main>
+	<script src="game.js"></script>
+</body>
+</html>

@@ -124,6 +124,9 @@ function removeApp(id) {
 	// a website shortcut is just a link, removing it forgets it
 
 	if (app && app.custom) {
+		if (app.offlineSnapshot && typeof deleteOfflineAppData === "function") {
+			deleteOfflineAppData(id);
+		}
 		customSites = customSites.filter(function (site) {
 			return site.id !== id;
 		});

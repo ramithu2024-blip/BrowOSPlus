@@ -1,10 +1,14 @@
 /* BROWSTORE (inspired by the Epic Games Store look) */
 
 .browstore-window {
-	width: 980px;
-	height: 620px;
+	width: min(980px, calc(100vw - var(--taskbar-left-inset, 12px) - var(--taskbar-right-inset, 12px) - 24px));
+	height: min(620px, calc(100vh - var(--taskbar-top-inset, 12px) - var(--taskbar-bottom-inset, 12px) - 24px));
 
 	container: store / inline-size;
+}
+
+@media (max-height: 620px) {
+	.browstore-window { min-height: 0; }
 }
 
 .store {
@@ -189,6 +193,15 @@
 
 .store-search input::placeholder {
 	color: var(--store-muted);
+}
+
+#storeCategoryFilter {
+	margin-left: 10px;
+	padding: 8px 12px;
+	border: 1px solid var(--store-line);
+	border-radius: 9px;
+	background: var(--store-tile);
+	color: var(--store-text);
 }
 
 .store-page {
@@ -733,6 +746,18 @@
 
 	z-index: 7;
 }
+
+.store-toast-floating {
+	position: fixed;
+	z-index: 12000;
+	--store-line: rgba(255,255,255,.16);
+	--store-panel: #18181c;
+	--store-text: #fff;
+	--store-tile-hover: #34343a;
+	white-space: normal;
+}
+
+.store-toast[hidden] { display: none !important; }
 
 .store-toast-button {
 	padding: 4px 10px;

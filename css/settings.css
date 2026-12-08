@@ -328,3 +328,39 @@ input:checked + .slider:before {
 .about-by a:hover {
 	text-decoration: underline;
 }
+.browos-lock-screen {
+	position: fixed;
+	inset: 0;
+	z-index: 20000;
+	display: grid;
+	place-items: center;
+	background: rgba(8, 9, 13, .96);
+	backdrop-filter: blur(16px);
+}
+.browos-lock-screen[hidden] { display: none; }
+.browos-lock-card {
+	width: min(360px, calc(100vw - 40px));
+	display: grid;
+	gap: 14px;
+	padding: 28px;
+	border: 1px solid rgba(255,255,255,.16);
+	border-radius: 18px;
+	background: #171820;
+	color: white;
+}
+.browos-lock-card h1 { margin: 0; font-size: 22px; }
+.browos-lock-card p { margin: 0; color: #b8bac5; }
+.browos-lock-card input, .browos-lock-card button {
+	padding: 12px;
+	border: 1px solid rgba(255,255,255,.18);
+	border-radius: 9px;
+	background: #242631;
+	color: white;
+	font: inherit;
+}
+.browos-lock-card button { background: #1769d2; cursor: pointer; }
+#browosLockError { color: #ff8f8f; min-height: 1em; }
+.browos-lock-screen.unlocking { animation: lock-screen-out .42s ease-in forwards; }
+.browos-lock-screen.unlocking .browos-lock-card { animation: lock-card-out .42s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes lock-screen-out { to { opacity: 0; } }
+@keyframes lock-card-out { to { opacity: 0; transform: translateY(18px) scale(.96); } }

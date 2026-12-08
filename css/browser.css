@@ -347,6 +347,15 @@
 	color: #fff;
 }
 
+.browser-download-overlay { position: fixed; inset: 0; z-index: 12000; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.62); backdrop-filter: blur(8px); }
+.browser-download-dialog { width: min(520px, 100%); padding: 25px; border: 1px solid rgba(255,255,255,.16); border-radius: 18px; background: #22232d; color: var(--text); box-shadow: 0 24px 70px rgba(0,0,0,.5); }
+.browser-download-dialog h2 { margin: 0 0 10px; font-size: 21px; }
+.browser-download-dialog p { margin: 0; color: rgba(255,255,255,.68); line-height: 1.55; font-size: 13px; }
+.browser-download-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.browser-download-actions button { padding: 10px 13px; border: 1px solid rgba(255,255,255,.13); border-radius: 9px; background: rgba(255,255,255,.07); color: white; cursor: pointer; font: inherit; }
+.browser-download-actions button:hover { background: rgba(255,255,255,.14); }
+.browser-download-actions button.primary { background: var(--accent); border-color: transparent; }
+
 .browser-status-bar {
 	padding: 2px 8px;
 	font-size: 11px;

@@ -296,12 +296,14 @@ html.taskbar-auto .taskbar {
 /* Maximize */
 
 .app-window.maximized {
-	left: 0 !important;
-	top: 0 !important;
-
-	width: 100vw !important;
-	height: 100vh !important;
-
+	left: var(--taskbar-left-inset, 12px) !important;
+	top: var(--taskbar-top-inset, 12px) !important;
+	right: var(--taskbar-right-inset, 12px) !important;
+	bottom: var(--taskbar-bottom-inset, 12px) !important;
+	width: auto !important;
+	height: auto !important;
+	max-width: none !important;
+	max-height: none !important;
 	transform: none !important;
 	border-radius: 0;
 }

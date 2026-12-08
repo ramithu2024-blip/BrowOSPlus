@@ -6,8 +6,10 @@
 	width: 850px;
 	height: 550px;
 
-	top: 50%;
-	left: 50%;
+	top: calc((100vh + var(--taskbar-top-inset, 12px) - var(--taskbar-bottom-inset, 12px)) / 2);
+	left: calc((100vw + var(--taskbar-left-inset, 12px) - var(--taskbar-right-inset, 12px)) / 2);
+	max-width: calc(100vw - var(--taskbar-left-inset, 12px) - var(--taskbar-right-inset, 12px) - 24px);
+	max-height: calc(100vh - var(--taskbar-top-inset, 12px) - var(--taskbar-bottom-inset, 12px) - 24px);
 
 	transform: translate(-50%, -50%);
 

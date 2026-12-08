@@ -108,6 +108,23 @@ function closeApp(appWindow) {
 	}
 }
 
+function updateTaskbarWindowClearance() {
+	const root = document.documentElement;
+	const taskbar = document.querySelector(".taskbar");
+	const insets = { top: 12, right: 12, bottom: 12, left: 12 };
+	if (taskbar && !taskbar.classList.contains("hidden")) {
+		const rect = taskbar.getBoundingClientRect();
+		const pos = localStorage.getItem("browos-taskbar-position") || "bottom";
+		if (pos === "top") insets.top = Math.max(12, rect.bottom + 12);
+		if (pos === "bottom") insets.bottom = Math.max(12, window.innerHeight - rect.top + 12);
+		if (pos === "left") insets.left = Math.max(12, rect.right + 12);
+		if (pos === "right") insets.right = Math.max(12, window.innerWidth - rect.left + 12);
+	}
+	Object.entries(insets).forEach(([edge, value]) => {
+		root.style.setProperty(`--taskbar-${edge}-inset`, `${value}px`);
+	});
+}
+
 function applyTaskbarPosition() {
 	const taskbar = document.querySelector(".taskbar");
 	if (!taskbar) return;
@@ -120,6 +137,7 @@ function applyTaskbarPosition() {
 		startMenu.classList.remove("sm-bottom", "sm-top", "sm-left", "sm-right");
 		startMenu.classList.add("sm-" + pos);
 	}
+	updateTaskbarWindowClearance();
 }
 
 function applyTaskbarStyle() {
@@ -128,6 +146,7 @@ function applyTaskbarStyle() {
 	const style = localStorage.getItem("browos-taskbar-style") || "original";
 	taskbar.classList.remove("style-original", "style-windows", "style-mac");
 	taskbar.classList.add("style-" + style);
+	updateTaskbarWindowClearance();
 }
 
 function applyTaskbarAutoHide() {
@@ -138,11 +157,13 @@ function applyTaskbarAutoHide() {
 	} else {
 		taskbar.classList.remove("autohide", "hidden");
 	}
+	updateTaskbarWindowClearance();
 }
 
 applyTaskbarPosition();
 applyTaskbarStyle();
 applyTaskbarAutoHide();
+window.addEventListener("resize", updateTaskbarWindowClearance);
 
 document.addEventListener("mousemove", function (e) {
 	const taskbar = document.querySelector(".taskbar");
@@ -160,8 +181,9 @@ document.addEventListener("mousemove", function (e) {
 	else if (pos === "left") near = e.clientX <= 80;
 	else if (pos === "right") near = e.clientX >= window.innerWidth - 80;
 	const over = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
-	if (near || over) taskbar.classList.remove("hidden");
-	else taskbar.classList.add("hidden");
+		if (near || over) taskbar.classList.remove("hidden");
+		else taskbar.classList.add("hidden");
+		updateTaskbarWindowClearance();
 });
 
 document.addEventListener("mousemove", function (e) {

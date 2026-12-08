@@ -149,7 +149,10 @@ renameApp("helium", "browser");
 // Finding apps
 
 function siteToApp(site) {
-	const host = new URL(site.url).hostname.replace(/^www\./, "");
+	const parsedUrl = new URL(site.url);
+	const host = parsedUrl.protocol === "file:"
+		? decodeURIComponent(parsedUrl.pathname.split("/").pop() || "Local file").replace(/\.[^.]+$/, "")
+		: parsedUrl.hostname.replace(/^www\./, "");
 	const savedTitle = site.tabName || site.name || "";
 	const safeTitle = /^https?:\/\//i.test(savedTitle) ? host : savedTitle;
 
@@ -160,6 +163,7 @@ function siteToApp(site) {
 		officialName: site.name || null,
 		category: "sites",
 		custom: true,
+		offlineSnapshot: !!site.offlineSnapshot,
 		// Don't substitute a generic favicon-service image: if this site has
 		// no real/custom icon, setIcon creates the colored initials tile.
 		icon: site.customIcon || site.iconUrl || "",
@@ -167,6 +171,138 @@ function siteToApp(site) {
 		website: site.url,
 	};
 }
+
+const offlineObjectUrls = new Map();
+let offlineDbPromise;
+function openOfflineDb() {
+	if (!offlineDbPromise) {
+		offlineDbPromise = new Promise((resolve, reject) => {
+			const request = indexedDB.open("BrowOSOfflineApps", 1);
+			request.onupgradeneeded = () => request.result.createObjectStore("packages", { keyPath: "id" });
+			request.onsuccess = () => resolve(request.result);
+			request.onerror = () => reject(request.error);
+		});
+	}
+	return offlineDbPromise;
+}
+
+async function readOfflinePackage(id) {
+	const db = await openOfflineDb();
+	return new Promise((resolve, reject) => {
+		const request = db.transaction("packages").objectStore("packages").get(id);
+		request.onsuccess = () => resolve(request.result || null);
+		request.onerror = () => reject(request.error);
+	});
+}
+
+function localPackagePath(raw, fromPath) {
+	if (!raw || /^(data:|blob:|https?:|file:|javascript:|#)/i.test(raw)) return null;
+	try {
+		return decodeURIComponent(new URL(raw, "https://offline.invalid/" + fromPath).pathname.slice(1));
+	} catch { return null; }
+}
+
+async function offlineSnapshotUrl(id) {
+	if (offlineObjectUrls.has(id)) return offlineObjectUrls.get(id).pageUrl;
+	const pack = await readOfflinePackage(id);
+	if (!pack) throw new Error("This offline app's files are missing.");
+	const contents = new Map(pack.files.map(file => [file.path, file]));
+	const urls = [];
+	const urlByPath = new Map();
+	for (const [path, file] of contents) {
+		if (path === "index.html") continue;
+		const data = file.data instanceof Uint8Array ? file.data : new Uint8Array(file.data);
+		const mime = file.mime || (path.endsWith(".css") ? "text/css" : "application/octet-stream");
+		const objectUrl = URL.createObjectURL(new Blob([data], { type: mime }));
+		urls.push(objectUrl);
+		urlByPath.set(path, objectUrl);
+	}
+	for (const [path, file] of contents) {
+		if (!/\.css$/i.test(path)) continue;
+		const data = file.data instanceof Uint8Array ? file.data : new Uint8Array(file.data);
+		let css = new TextDecoder().decode(data);
+		for (const match of [...css.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gi)]) {
+			const assetPath = localPackagePath(match[2], path);
+			const assetUrl = assetPath && urlByPath.get(assetPath);
+			if (assetUrl) css = css.replace(match[0], `url("${assetUrl}")`);
+		}
+		const revisedUrl = URL.createObjectURL(new Blob([css], { type: "text/css" }));
+		urls.push(revisedUrl);
+		urlByPath.set(path, revisedUrl);
+	}
+	const htmlFile = contents.get("index.html");
+	const html = new TextDecoder().decode(htmlFile ? (htmlFile.data instanceof Uint8Array ? htmlFile.data : new Uint8Array(htmlFile.data)) : new Uint8Array());
+	const doc = new DOMParser().parseFromString(html, "text/html");
+	doc.querySelectorAll("[src], [poster], [data-src], link[href]").forEach(element => {
+		const isResourceLink = element.matches('link[rel~="stylesheet" i], link[rel~="icon" i], link[rel~="preload" i], link[rel~="modulepreload" i]');
+		const attr = element.hasAttribute("src") ? "src" : element.hasAttribute("poster") ? "poster" : element.hasAttribute("data-src") ? "data-src" : "href";
+		if (attr === "href" && !isResourceLink) return;
+		const path = localPackagePath(element.getAttribute(attr), "index.html");
+		if (path && urlByPath.has(path)) element.setAttribute(attr, urlByPath.get(path));
+	});
+	doc.querySelectorAll("[srcset]").forEach(element => {
+		const rewritten = element.getAttribute("srcset").split(",").map(entry => {
+			const [raw, ...descriptor] = entry.trim().split(/\s+/);
+			const path = localPackagePath(raw, "index.html");
+			return path && urlByPath.has(path) ? `${urlByPath.get(path)} ${descriptor.join(" ")}`.trim() : entry.trim();
+		});
+		element.setAttribute("srcset", rewritten.join(", "));
+	});
+	doc.querySelectorAll("[style], style").forEach(element => {
+		const isStyleTag = element.tagName === "STYLE";
+		let css = isStyleTag ? element.textContent : element.getAttribute("style");
+		for (const match of [...css.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gi)]) {
+			const path = localPackagePath(match[2], "index.html");
+			if (path && urlByPath.has(path)) css = css.replace(match[0], `url("${urlByPath.get(path)}")`);
+		}
+		if (isStyleTag) element.textContent = css;
+		else element.setAttribute("style", css);
+	});
+	const pageUrl = URL.createObjectURL(new Blob(["<!doctype html>\n" + doc.documentElement.outerHTML], { type: "text/html" }));
+	urls.push(pageUrl);
+	offlineObjectUrls.set(id, { pageUrl, urls });
+	return pageUrl;
+}
+
+window.createOfflineAppFromFiles = async function (title, files, mimeTypes = new Map()) {
+	const id = "offline-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+	const normalizedTitle = (title || "Saved webpage").trim() || "Saved webpage";
+	const db = await openOfflineDb();
+	const packageRecord = {
+		id,
+		title: normalizedTitle,
+		files: Array.from(files, ([path, data]) => ({
+			path,
+			data: data instanceof Uint8Array ? data : new TextEncoder().encode(String(data)),
+			mime: mimeTypes.get(path) || (path.endsWith(".html") ? "text/html" : path.endsWith(".css") ? "text/css" : "application/octet-stream"),
+		})),
+	};
+	await new Promise((resolve, reject) => {
+		const request = db.transaction("packages", "readwrite").objectStore("packages").put(packageRecord);
+		request.onsuccess = resolve;
+		request.onerror = () => reject(request.error);
+	});
+	customSites.push({
+		id, url: "offline-snapshot://" + id, name: normalizedTitle,
+		tabName: normalizedTitle, customName: normalizedTitle, offlineSnapshot: true,
+	});
+	if (!installedApps.includes(id)) installedApps.push(id);
+	appsChanged();
+	return id;
+};
+
+window.deleteOfflineAppData = async function (id) {
+	const cached = offlineObjectUrls.get(id);
+	if (cached) cached.urls.forEach(url => URL.revokeObjectURL(url));
+	offlineObjectUrls.delete(id);
+	try {
+		const db = await openOfflineDb();
+		await new Promise(resolve => {
+			const request = db.transaction("packages", "readwrite").objectStore("packages").delete(id);
+			request.onsuccess = request.onerror = resolve;
+		});
+	} catch {}
+};
 
 function getApp(id) {
 	if (id === "browstore") {
@@ -315,7 +451,7 @@ function createAppWindow(app) {
 
 	// many websites don't allow being shown inside another page
 
-	if (app.custom && !hintHidden(app.id)) {
+	if (app.custom && !app.offlineSnapshot && !hintHidden(app.id)) {
 		appWindow.appendChild(makeTabHint(app));
 	}
 
@@ -334,7 +470,7 @@ function createAppWindow(app) {
 // the small ↗ next to the title: opens the website in a normal browser tab
 
 function addOpenInTabButton(appWindow, app) {
-	if (!app.url || appWindow.querySelector(".window-tab-button")) {
+	if (!app.url || app.offlineSnapshot || appWindow.querySelector(".window-tab-button")) {
 		return;
 	}
 
@@ -475,7 +611,7 @@ appCatalog.forEach(function (app) {
 
 // Opening apps
 
-function launchApp(id) {
+async function launchApp(id) {
 	try {
 		if (id === "files") {
 			const app = getApp(id);
@@ -512,13 +648,35 @@ function launchApp(id) {
 		return;
 	}
 
+	if (/^file:/i.test(app.url || "") && localStorage.getItem("browos-browser-allow-file-urls") !== "on") {
+		await showAlert("This app is stored in Downloads. Enable Settings → Browser → Allow local file:// URLs, and also enable “Allow access to file URLs” for BrowOS+ in Chrome’s extension settings.");
+		return;
+	}
+
+	if (app.offlineSnapshot) {
+		const offlineUrl = await offlineSnapshotUrl(id);
+		app.url = offlineUrl;
+		const appWindow = getAppWindow(app);
+		const frame = appWindow.querySelector("iframe.web-app-frame");
+		if (frame) {
+			frame.dataset.src = offlineUrl;
+			if (frame.src !== offlineUrl) frame.src = offlineUrl;
+		}
+		openApp(appWindow);
+		return;
+	}
+
 	const mode = app.url ? getOpenMode(id) : "inside";
 
-	if (app.url && app.url.startsWith("apps/") && location.protocol === "file:") {
-		// Fall back to the hosted Creative Suite when running from file://
-		const hosted = "https://ramithu2024-blip.github.io/BrowOS-Creative-Suite/" + app.url;
-
-		app.url = hosted;
+	if (app.url && app.url.startsWith("apps/")) {
+		// Load first-party app pages and their relative assets from this repository's Pages site.
+		app.url = "https://ramithu2024-blip.github.io/BrowOSPlus/" + app.url;
+		const existingWindow = document.getElementById("appWindow-" + app.id);
+		const existingFrame = existingWindow && existingWindow.querySelector("iframe.web-app-frame");
+		if (existingFrame) {
+			existingFrame.dataset.src = app.url;
+			if (existingFrame.src && existingFrame.src !== app.url) existingFrame.src = app.url;
+		}
 	}
 
 	if (mode === "tab") {

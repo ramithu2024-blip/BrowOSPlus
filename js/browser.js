@@ -103,13 +103,13 @@ function proxify(url) {
 // ---- URL helpers ----
 
 function webAddress(text) {
-	if (/\s/.test(text)) return null;
 	let value = text.trim();
 	if (!value) return null;
 	if (/^file:\/\//i.test(value)) {
 		if (!allowFileUrls) return null;
 		try { return new URL(value).href; } catch { return null; }
 	}
+	if (/\s/.test(value)) return null;
 	if (!/^https?:\/\//i.test(value)) {
 		if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(\/.*)?$/i.test(value)) {
 			return null;
@@ -690,6 +690,80 @@ function makeZip(files) {
 	return new Blob([...localParts, ...centralParts, end], { type: "application/zip" });
 }
 
+function chooseBundleAction(title, fileCount, sizeMb) {
+	return new Promise(resolve => {
+		const overlay = document.createElement("div");
+		overlay.className = "browser-download-overlay";
+		const dialog = document.createElement("div");
+		dialog.className = "browser-download-dialog";
+		const heading = document.createElement("h2");
+		heading.textContent = `Save “${title}”`;
+		const description = document.createElement("p");
+		description.textContent = `${fileCount} files · estimated ${sizeMb} MB. Choose how to save this page. Offline apps keep the collected HTML, styles, and assets in BrowOS. Dynamic server features may still need internet access.`;
+		const actions = document.createElement("div");
+		actions.className = "browser-download-actions";
+		const choices = [
+			["app", "Add as BrowOS app"],
+			["zip", "Export ZIP"],
+			["cancel", "Cancel"],
+		];
+		choices.forEach(([value, label]) => {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.textContent = label;
+			button.className = value === "app" ? "primary" : "";
+			button.addEventListener("click", () => {
+				overlay.remove();
+				resolve(value);
+			});
+			actions.appendChild(button);
+		});
+		dialog.append(heading, description, actions);
+		overlay.appendChild(dialog);
+		overlay.addEventListener("click", event => {
+			if (event.target === overlay) { overlay.remove(); resolve("cancel"); }
+		});
+		document.body.appendChild(overlay);
+	});
+}
+
+function askForSiteAccess(origins) {
+	return new Promise(resolve => {
+		const overlay = document.createElement("div");
+		overlay.className = "browser-download-overlay";
+		const dialog = document.createElement("div");
+		dialog.className = "browser-download-dialog";
+		const heading = document.createElement("h2");
+		heading.textContent = "Allow access to page resources?";
+		const description = document.createElement("p");
+		description.textContent = `To bundle this page without a backend, BrowOS needs Chrome permission to fetch resources from: ${origins.join(", ")}. Chrome will ask you to grant access. You can revoke it later in extension settings.`;
+		const actions = document.createElement("div");
+		actions.className = "browser-download-actions";
+		const cancel = document.createElement("button");
+		cancel.textContent = "Cancel";
+		cancel.addEventListener("click", () => { overlay.remove(); resolve(false); });
+		const grant = document.createElement("button");
+		grant.className = "primary";
+		grant.textContent = "Continue";
+		grant.addEventListener("click", () => {
+			if (!globalThis.chrome?.permissions?.request) {
+				overlay.remove();
+				resolve(false);
+				return;
+			}
+			// Call permissions.request directly from the user's click gesture.
+			chrome.permissions.request({ origins: origins.map(origin => origin + "/*") }, granted => {
+				overlay.remove();
+				resolve(Boolean(granted));
+			});
+		});
+		actions.append(cancel, grant);
+		dialog.append(heading, description, actions);
+		overlay.appendChild(dialog);
+		document.body.appendChild(overlay);
+	});
+}
+
 async function saveCurrentPageBundle() {
 	const tab = getActiveTab();
 	if (!tab?.url) {
@@ -700,11 +774,50 @@ async function saveCurrentPageBundle() {
 	button.disabled = true;
 	button.textContent = "…";
 	try {
+		const pageOrigin = new URL(tab.url).origin;
+		let directPagePermission = Promise.resolve(true);
+		if (/^https?:$/i.test(new URL(tab.url).protocol) && pageOrigin !== location.origin) {
+			if (!globalThis.chrome?.permissions?.request) {
+				throw new Error("Cross-origin downloads require BrowOS+ to be installed as an extension so Chrome can grant per-site access.");
+			}
+			// This is intentionally called before the first await so the optional
+			// site permission request stays tied to the toolbar click.
+			directPagePermission = new Promise(resolve => chrome.permissions.request(
+				{ origins: [pageOrigin + "/*"] },
+				granted => resolve(Boolean(granted))
+			));
+		}
+		if (!await directPagePermission) throw new Error("Chrome did not grant access to this website. Allow the requested site permission and retry.");
 		const files = new Map();
 		const assetPaths = new Map();
+		const fileMimeTypes = new Map();
 		const encoder = new TextEncoder();
 		const maxBytes = 150 * 1024 * 1024;
 		let resourceBytes = 0;
+		let permissionQueue = Promise.resolve();
+
+		function ensureDirectOriginAccess(urls) {
+			const origins = [...new Set(urls.map(url => {
+				try {
+					const parsed = new URL(url);
+					return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.origin : "";
+				} catch { return ""; }
+			}).filter(origin => origin && origin !== location.origin))];
+			if (!origins.length) return Promise.resolve();
+			const check = async () => {
+				if (!globalThis.chrome?.permissions?.contains || !globalThis.chrome?.permissions?.request) {
+					throw new Error("This browser blocks cross-origin downloads. Use BrowOS+ as an extension and grant the requested site access.");
+				}
+				const granted = await new Promise(resolve => chrome.permissions.contains({ origins: origins.map(origin => origin + "/*") }, resolve));
+				if (granted) return;
+				if (!await askForSiteAccess(origins.map(origin => new URL(origin).host))) {
+					throw new Error("Permission to fetch one or more site resources was not granted.");
+				}
+			};
+			const current = permissionQueue.then(check, check);
+			permissionQueue = current.catch(() => {});
+			return current;
+		}
 
 		function assetFilename(url) {
 			const parsed = new URL(url);
@@ -724,8 +837,8 @@ async function saveCurrentPageBundle() {
 		}
 
 		async function fetchResource(url) {
-			const requestUrl = shouldUseProxy() ? proxify(url) : url;
-			const response = await fetch(requestUrl, { credentials: shouldUseProxy() ? "include" : "omit" });
+			await ensureDirectOriginAccess([url]);
+			const response = await fetch(url, { credentials: "include" });
 			if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
 			const bytes = new Uint8Array(await response.arrayBuffer());
 			resourceBytes += bytes.length;
@@ -739,9 +852,10 @@ async function saveCurrentPageBundle() {
 			assetPaths.set(url, path); // reserve before walking CSS imports to avoid loops
 			try {
 				const { bytes, type } = await fetchResource(url);
+				fileMimeTypes.set(path, type || "application/octet-stream");
 				if (type.includes("text/css") || /\.css(?:$|[?#])/i.test(url)) {
 					const css = new TextDecoder().decode(bytes);
-					const rewritten = await rewriteCssResources(css, url);
+					const rewritten = await rewriteCssResources(css, url, true);
 					files.set(path, encoder.encode(rewritten));
 				} else {
 					files.set(path, bytes);
@@ -753,23 +867,38 @@ async function saveCurrentPageBundle() {
 			}
 		}
 
-		async function rewriteCssResources(css, baseUrl) {
+		async function rewriteCssResources(css, baseUrl, insideAsset = false) {
 			const matches = [...css.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)|@import\s+(?!url\()(['"])(.*?)\3/gi)];
+			const resourceUrls = matches.map(match => toOriginalUrl(match[2] || match[4], baseUrl)).filter(Boolean);
+			await ensureDirectOriginAccess(resourceUrls);
 			for (const match of matches) {
 				const raw = match[2] || match[4];
 				const url = toOriginalUrl(raw, baseUrl);
 				if (!url) continue;
 				try {
-					const local = await saveAsset(url, true);
+					const local = await saveAsset(url, insideAsset);
 					css = css.replace(match[0], `url("${local}")`);
 				} catch { /* leave unavailable CSS resource linked to its original URL */ }
 			}
 			return css;
 		}
 
-		const pageResponse = await fetch(shouldUseProxy() ? proxify(tab.url) : tab.url, {
-			credentials: shouldUseProxy() ? "include" : "omit",
-		});
+		let pageResponse;
+		try {
+			pageResponse = await fetch(tab.url, { credentials: "include" });
+		} catch (error) {
+			// Same-origin pages can still be read from the active frame.
+			try {
+				const frameDocument = tab.frame.contentDocument;
+				if (frameDocument?.documentElement && new URL(tab.url).origin === location.origin) {
+					const sameOriginHtml = "<!doctype html>\n" + frameDocument.documentElement.outerHTML;
+					pageResponse = new Response(sameOriginHtml, { status: 200, headers: { "content-type": "text/html" } });
+				} else throw error;
+			} catch {
+				if (/^file:/i.test(tab.url)) throw new Error("Chrome blocked this local file. Enable “Allow access to file URLs” for the BrowOS+ extension, then retry.");
+				throw new Error("The browser or site blocked access to this page. Grant the requested Chrome site permission and try again.");
+			}
+		}
 		if (!pageResponse.ok) throw new Error(`The page returned HTTP ${pageResponse.status}.`);
 		const pageHtml = await pageResponse.text();
 		const documentCopy = new DOMParser().parseFromString(pageHtml, "text/html");
@@ -779,6 +908,7 @@ async function saveCurrentPageBundle() {
 		documentCopy.querySelectorAll('meta[http-equiv="Content-Security-Policy" i]').forEach(meta => meta.remove());
 
 		const resourceTasks = [];
+		const initialResourceUrls = [];
 		documentCopy.querySelectorAll("[src], [poster], [data-src], link[href]").forEach(element => {
 			const isStylesheet = element.matches('link[rel~="stylesheet" i]');
 			const isPreload = element.matches('link[rel~="preload" i], link[rel~="modulepreload" i], link[rel~="icon" i]');
@@ -786,47 +916,69 @@ async function saveCurrentPageBundle() {
 			if (attribute === "href" && !isStylesheet && !isPreload) return;
 			const original = toOriginalUrl(element.getAttribute(attribute), pageBase);
 			if (!original) return;
-			resourceTasks.push((async () => {
+			initialResourceUrls.push(original);
+			resourceTasks.push(async () => {
 				try {
 					const local = await saveAsset(original);
 					element.setAttribute(attribute, local);
 				} catch { /* keep online URL if site asset cannot be downloaded */ }
-			})());
+			});
 		});
 		documentCopy.querySelectorAll("[srcset]").forEach(element => {
-			resourceTasks.push((async () => {
+			resourceTasks.push(async () => {
 				const entries = element.getAttribute("srcset").split(",").map(item => item.trim()).filter(Boolean);
 				const rewritten = [];
 				for (const entry of entries) {
 					const [raw, ...descriptor] = entry.split(/\s+/);
 					const original = toOriginalUrl(raw, pageBase);
 					if (!original) { rewritten.push(entry); continue; }
+					initialResourceUrls.push(original);
 					try { rewritten.push(`${await saveAsset(original)} ${descriptor.join(" ")}`.trim()); }
 					catch { rewritten.push(entry); }
 				}
 				element.setAttribute("srcset", rewritten.join(", "));
-			})());
+			});
 		});
 		documentCopy.querySelectorAll("[style]").forEach(element => {
-			resourceTasks.push(rewriteCssResources(element.getAttribute("style"), pageBase).then(css => element.setAttribute("style", css)));
+			const cssUrls = [...element.getAttribute("style").matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gi)]
+				.map(match => toOriginalUrl(match[2], pageBase)).filter(Boolean);
+			initialResourceUrls.push(...cssUrls);
+			resourceTasks.push(async () => {
+				const css = await rewriteCssResources(element.getAttribute("style"), pageBase);
+				element.setAttribute("style", css);
+			});
 		});
 		documentCopy.querySelectorAll("style").forEach(style => {
-			resourceTasks.push(rewriteCssResources(style.textContent, pageBase).then(css => { style.textContent = css; }));
+			const cssUrls = [...style.textContent.matchAll(/url\(\s*(['"]?)(.*?)\1\s*\)/gi)]
+				.map(match => toOriginalUrl(match[2], pageBase)).filter(Boolean);
+			initialResourceUrls.push(...cssUrls);
+			resourceTasks.push(async () => {
+				const css = await rewriteCssResources(style.textContent, pageBase);
+				style.textContent = css;
+			});
 		});
-		await Promise.all(resourceTasks);
+		await ensureDirectOriginAccess(initialResourceUrls);
+		await Promise.all(resourceTasks.map(task => task()));
 
 		files.set("index.html", encoder.encode("<!doctype html>\n" + documentCopy.documentElement.outerHTML));
+		fileMimeTypes.set("index.html", "text/html");
 		const archive = makeZip(files);
 		const sizeMb = (archive.size / 1024 / 1024).toFixed(1);
-		const accepted = await showConfirm(
-			`Download ${files.size} webpage files as a ZIP? Estimated size: ${sizeMb} MB.\n\nThis saves the HTML, styles and resources the page links to. Live/server features, login sessions, and assets loaded dynamically may not be included.`
-		);
-		if (!accepted) return;
+		let title = (tab.title && tab.title !== "New tab" ? tab.title : "") || new URL(tab.url).hostname;
+		title = title.trim().replace(/\s+/g, " ").slice(0, 100) || "Saved webpage";
+		const action = await chooseBundleAction(title, files.size, sizeMb);
+		if (action === "cancel") return;
+		if (action === "app") {
+			if (typeof window.createOfflineAppFromFiles !== "function") throw new Error("Offline app support did not initialize.");
+			await window.createOfflineAppFromFiles(title, files, fileMimeTypes);
+			await showAlert(`${title} was added to the Start menu as an offline BrowOS app.`);
+			return;
+		}
 
 		const objectUrl = URL.createObjectURL(archive);
 		const anchor = document.createElement("a");
 		anchor.href = objectUrl;
-		anchor.download = `${new URL(tab.url).hostname.replace(/[^a-z0-9.-]/gi, "_")}-page.zip`;
+		anchor.download = `${title.replace(/[^a-z0-9._-]/gi, "_")}-page.zip`;
 		document.body.appendChild(anchor);
 		anchor.click();
 		anchor.remove();
