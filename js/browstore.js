@@ -21,6 +21,7 @@ const storeToast = document.getElementById("storeToast");
 let storeTab = "discover";
 let detailsAppId = null;
 let selectedCategory = "all";
+let storeVisibleCount = 24;
 
 const tabTitles = {
 	discover: "Discover",
@@ -315,20 +316,15 @@ function renderStore() {
 
 	// Render in small batches so a large catalog doesn't create hundreds of
 	// image requests and DOM nodes at once. Search results remain complete.
-	const pageSize = 24;
-	const visibleApps = apps.slice(0, pageSize);
+	const visibleApps = apps.slice(0, storeVisibleCount);
 	visibleApps.forEach(function (app) {
 		storeGrid.appendChild(makeStoreCard(app));
 	});
 	if (apps.length > visibleApps.length) {
-		let shown = visibleApps.length;
-		const more = makeElement("button", "store-load-more", `Show more (${apps.length - shown} remaining)`);
+		const more = makeElement("button", "store-load-more", `Show more (${apps.length - visibleApps.length} remaining)`);
 		more.addEventListener("click", function () {
-			const next = apps.slice(shown, shown + pageSize);
-			next.forEach(function (app) { storeGrid.appendChild(makeStoreCard(app)); });
-			shown += next.length;
-			if (shown >= apps.length) more.remove();
-			else more.textContent = `Show more (${apps.length - shown} remaining)`;
+			storeVisibleCount += 24;
+			renderStore();
 		});
 		storeGrid.appendChild(more);
 	}
@@ -372,6 +368,7 @@ if (storeCategoryFilter) {
 	});
 	storeCategoryFilter.addEventListener("change", function () {
 		selectedCategory = this.value;
+		storeVisibleCount = 24;
 		renderStore();
 	});
 }
@@ -484,6 +481,7 @@ async function addDiscoverSite(app) {
 
 storeSearch.addEventListener("input", function () {
 	closeDetails();
+	storeVisibleCount = 24;
 
 	renderStore();
 });
@@ -497,6 +495,7 @@ storeNavButtons.forEach(function (button) {
 		button.classList.add("active");
 
 		storeTab = button.dataset.tab;
+		storeVisibleCount = 24;
 
 		closeDetails();
 
