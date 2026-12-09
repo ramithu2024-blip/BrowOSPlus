@@ -170,6 +170,17 @@ const appCatalog = [
 		requires: "Online features need internet access. Bundled static game files let it run inside a BrowOS window.",
 	},
 	{
+		id: "gta-vice-city-quenq",
+		name: "GTA Vice City Online",
+		category: "games",
+		icon: siteIcon("quenq.com"),
+		url: "https://quenq.com/apps/vice-city/",
+		website: "https://quenq.com/apps/vice-city/",
+		credit: "Vice City Web Edition by Quenq",
+		requires: "Requires internet and a modern browser. Opens in a browser tab because Quenq restricts iframe embedding.",
+		defaultMode: "tab",
+	},
+	{
 		id: "geometry-dash-webport",
 		name: "Geometry Dash Webport",
 		category: "games",
