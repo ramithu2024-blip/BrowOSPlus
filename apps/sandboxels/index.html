@@ -17598,12 +17598,16 @@ behaviorRules = {
 				isMobile = true;
 			}
 			const rect = canvas.getBoundingClientRect();
+			const canvasWidth = canvas.clientWidth || rect.width || canvas.width || 1;
+			const canvasHeight = canvas.clientHeight || rect.height || canvas.height || 1;
 
 			let x = evt.clientX - rect.left;
 			let y = evt.clientY - rect.top;
 
-			x = Math.floor((x / canvas.clientWidth) * (width+1));
-			y = Math.floor((y / canvas.clientHeight) * (height+1));
+			x = Math.floor((x / canvasWidth) * (width+1));
+			y = Math.floor((y / canvasHeight) * (height+1));
+			if (!Number.isFinite(x)) x = Math.floor((width+1)/2);
+			if (!Number.isFinite(y)) y = Math.floor((height+1)/2);
 
 			return {x:x, y:y};
 		}
@@ -20851,7 +20855,19 @@ window.onload = function() {
 
 }
 	</script>
+	<script>
+		if (window.self !== window.top) {
+			document.documentElement.classList.add("browos-embed");
+		}
+	</script>
 	<link rel="stylesheet" type="text/css" href="style.css?nocache=4">
+	<style>
+		html.browos-embed #canvasDiv,
+		html.browos-embed #game {
+			display: block !important;
+			visibility: visible !important;
+		}
+	</style>
 </head>
 
 <body>
