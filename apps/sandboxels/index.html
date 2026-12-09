@@ -20819,6 +20819,11 @@ window.onload = function() {
 			gameCanvas.style.display = "none";
 		}
 	}
+	if (window.self !== window.top) {
+		gameCanvas.style.removeProperty("display");
+		document.querySelector(".menuParent")?.remove();
+		mousePos = {x:Math.floor((width+1)/2),y:Math.floor((height+1)/2)};
+	}
 	//get the first .elementButton in the first .category, and selectElement(button.element)
 	var firstDiv = document.querySelector("#elementControls .category");
 	var firstElementButton = firstDiv.getElementsByClassName("elementButton")[0];
