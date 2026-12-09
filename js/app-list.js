@@ -145,6 +145,17 @@ const appCatalog = [
 		website: "apps/2048/index.html",
 		offline: true,
 	},
+	{
+		id: "sandboxels",
+		name: "Sandboxels",
+		category: "games",
+		icon: "apps/sandboxels/icons/icon.png",
+		url: "apps/sandboxels/index.html",
+		website: "https://sandboxels.r74n.com/",
+		github: "R74nCom/sandboxels",
+		credit: "Sandboxels by R74n",
+		license: "R74n Content License (non-commercial; all rights reserved)",
+	},
 
 	{
 		id: "adarkroom",
