@@ -48,8 +48,7 @@ jobs:
               "dist/$package/start-backend.sh" "dist/$package/start-backend.bat"
           done
           rm -rf dist/slim/apps
-          cp dist/full/index.html dist/super-slim/index.html
-          node -e 'const fs=require("fs"); const p="dist/super-slim/index.html"; let s=fs.readFileSync(p,"utf8"); s=s.replace(/<head>/i, `<head><base href="https://ramithu2024-blip.github.io/BrowOSPlus/">`); fs.writeFileSync(p,s);'
+          node scripts/build-super-slim.js dist/full/index.html dist/super-slim/index.html
           (cd dist/full && zip -qr "../../BrowOSPlus-${VERSION}-full.zip" .)
           (cd dist/slim-offline && zip -qr "../../BrowOSPlus-${VERSION}-slim-offline.zip" .)
           (cd dist/slim && zip -qr "../../BrowOSPlus-${VERSION}-slim.zip" .)

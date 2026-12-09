@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head><base href="https://ramithu2024-blip.github.io/BrowOSPlus/">
+	<meta charset="UTF-8">
+	<title>BrowOS+</title>
+
+	<link rel="stylesheet" href="css/base.css">
+	<link rel="stylesheet" href="css/taskbar.css">
+	<link rel="stylesheet" href="css/files.css">
+	<link rel="stylesheet" href="css/desktop.css">
+	<link rel="stylesheet" href="css/windows.css">
+	<link rel="stylesheet" href="css/settings.css">
+	<link rel="stylesheet" href="css/clock-app.css">
+	<link rel="stylesheet" href="css/apps-panel.css">
+	<link rel="stylesheet" href="css/menus.css">
+	<link rel="stylesheet" href="css/appearance.css">
+	<link rel="stylesheet" href="css/cursor.css">
+	<link rel="stylesheet" href="css/dropdowns.css">
+	<link rel="stylesheet" href="css/task-manager.css">
+	<link rel="stylesheet" href="css/browser.css">
+	<link rel="stylesheet" href="css/update.css">
+	<link rel="stylesheet" href="css/browstore.css">
+	<link rel="manifest" href="manifest.webmanifest">
+	<meta name="theme-color" content="#2196F3">
+</head>
+
+<body>
+	<div class="boot-screen" aria-hidden="true">
+		<img class="boot-logo" src="icons/browos-logo.png" alt="">
+	</div>
+
+	<div class="boot-input-shield" aria-hidden="true"></div>
+
+	<main class="desktop-shell" aria-label="BrowOS desktop">
+	<h1 id="desktopTitle">BrowOS+</h1>
+
+	<!-- Start menu -->
+	<div class="start-menu" id="startMenu">
+		<h2>BrowOS+</h2>
+
+		<div class="menu-item apps-menu-item" id="appsMenuItem">
+			<span>Apps</span>
+			<span>›</span>
+		</div>
+
+		<div class="menu-item" data-app="browstore" onclick="document.getElementById('startMenu').classList.remove('show'); launchApp('browstore');">BrowStore</div>
+		<div class="menu-item" data-window="explorerWindow" onclick="document.getElementById('startMenu').classList.remove('show'); var w=document.getElementById('explorerWindow'); w.classList.add('show'); if (typeof bringToFront==='function') bringToFront(w);">Files</div>
+		<div class="menu-item" data-app="taskmanager" onclick="document.getElementById('startMenu').classList.remove('show'); launchApp('taskmanager');">Task Manager</div>
+		<div class="menu-item" data-window="settingsWindow" onclick="document.getElementById('startMenu').classList.remove('show'); var w=document.getElementById('settingsWindow'); w.classList.add('show'); if (typeof bringToFront==='function') bringToFront(w);">Settings</div>
+		<div class="menu-item power" id="powerButton">Turn off</div>
+	</div>
+
+	<!-- Apps panel -->
+	<div class="apps-panel" id="appsPanel">
+		<input class="apps-search" id="appsSearch" type="text" placeholder="Search apps" spellcheck="false">
+
+		<!-- Default apps -->
+		<div class="apps-section apps-default-section">
+			<div class="apps-section-title">Default apps</div>
+			<div class="apps-grid" id="defaultAppsGrid"></div>
+		</div>
+
+		<!-- Installed apps -->
+		<div class="apps-section apps-installed-section">
+			<div class="apps-section-title">Installed apps</div>
+			<div class="apps-grid" id="installedAppsGrid"></div>
+		</div>
+
+		<div class="apps-no-results" id="appsNoResults" hidden>No apps found</div>
+	</div>
+
+	<!-- Right click menu -->
+	<div class="context-menu" id="contextMenu">
+		<div class="context-item" data-action="open">Open</div>
+		<div class="context-item" data-action="add-desktop">Add to desktop</div>
+		<div class="context-item" data-action="remove-desktop">Remove from desktop</div>
+		<div class="context-item" data-action="pin">Pin to taskbar</div>
+		<div class="context-item" data-action="unpin">Unpin from taskbar</div>
+		<div class="context-item" data-action="rename">Rename</div>
+		<div class="context-item delete-item" data-action="uninstall">Remove from BrowOS</div>
+	</div>
+
+	<!-- Desktop right click menu -->
+	<div class="context-menu" id="desktopMenu">
+		<div class="context-item" data-action="next-wallpaper">Next wallpaper</div>
+		<div class="context-item" data-action="personalize">Personalize</div>
+		<div class="context-item" data-action="sort-icons">Sort icons</div>
+		<div class="context-line"></div>
+		<div class="context-item" data-action="add-website">Add a website</div>
+		<div class="context-item" data-action="browstore">BrowStore</div>
+		<div class="context-item" data-action="task-manager">Task Manager</div>
+		<div class="context-line"></div>
+		<div class="context-item" data-action="refresh">Refresh</div>
+	</div>
+
+	<!-- Taskbar right click menu -->
+	<div class="context-menu" id="taskbarMenu">
+		<div class="context-item" data-action="taskbar-settings">Taskbar settings</div>
+		<div class="context-item" data-action="task-manager">Task Manager</div>
+	</div>
+
+	<!-- Desktop -->
+	<div class="desktop-area" id="desktopArea">
+	</div>
+
+	<!-- Browser -->
+	<div class="app-window browser-window" id="browserWindow" data-app-id="browser" data-app-name="Browser" data-app-icon="icons/browser-icon.png">
+		<div class="window-header">
+			<div class="window-title">
+				<img src="icons/browser-icon.png">
+				<span>Browser</span>
+			</div>
+
+			<div class="window-controls">
+				<button class="window-minimize">—</button>
+				<button class="window-close">×</button>
+			</div>
+		</div>
+
+		<div class="browser-app" id="browserApp">
+			<div class="browser-toolbar">
+				<button class="browser-nav-btn" id="browserBack" title="Back (Alt+Left)">←</button>
+				<button class="browser-nav-btn" id="browserForward" title="Forward (Alt+Right)">→</button>
+				<button class="browser-nav-btn" id="browserReload" title="Reload (Ctrl+R)">⟳</button>
+				<button class="browser-nav-btn" id="browserHome" title="Home">⌂</button>
+				<div class="browser-address-bar">
+					<input id="browserAddress" type="text" placeholder="Search the web or type an address" spellcheck="false" autocomplete="off">
+					<button id="browserGo" title="Go">Go</button>
+				</div>
+				<button class="browser-nav-btn" id="browserBookmark" title="Bookmark this page">☆</button>
+				<button class="browser-nav-btn" id="browserSavePage" title="Download this page and its assets as a ZIP">⇩</button>
+				<button class="browser-nav-btn" id="browserCopyUrl" title="Copy URL">⧉</button>
+				<button class="browser-nav-btn" id="browserOpenExternal" title="Open in system browser">↗</button>
+				<button class="browser-nav-btn" id="browserSettings" title="Browser settings">⚙</button>
+			</div>
+
+			<div class="browser-tabs" id="browserTabs">
+				<button id="browserNewTab" title="New tab (Ctrl+T)">+</button>
+			</div>
+
+			<div class="browser-viewport" id="browserViewport">
+				<div class="browser-loading-bar" id="browserLoadingBar" hidden></div>
+				<div class="browser-frames" id="browserFrames"></div>
+				<div class="browser-startpage" id="browserStartpage">
+					<img class="browser-logo" src="icons/browser-icon.png" alt="">
+					<div class="browser-start-search">
+						<input id="browserStartSearchInput" type="text" placeholder="Search the web or type an address" spellcheck="false">
+						<button id="browserStartSearchButton">Search</button>
+					</div>
+					<div class="browser-search-engines" id="browserEngines">
+						<button data-engine="google">Google</button>
+						<button data-engine="bing">Bing</button>
+					</div>
+					<p class="browser-hint" id="browserHint">Type an address above to begin</p>
+				</div>
+				<div class="browser-settings-page" id="browserSettingsPage" hidden>
+					<div class="browser-settings-card">
+						<button class="setting-button" id="browserSettingsBack">← Back</button>
+						<h3>Browser settings</h3>
+
+						<div class="setting-row">
+							<span>Default search engine</span>
+							<select id="browserSelfSearchEngine">
+								<option value="google">Google</option>
+								<option value="bing">Bing</option>
+							</select>
+						</div>
+
+						<div class="setting-row">
+							<span>Homepage</span>
+							<input type="text" id="browserSelfHomepage" placeholder="https://example.com">
+						</div>
+
+						<div class="setting-row">
+							<span>New tab page</span>
+							<select id="browserSelfNewTabMode">
+								<option value="browos">BrowOS+ search page</option>
+								<option value="url">Specific URL</option>
+								<option value="search">Search engine page</option>
+							</select>
+						</div>
+
+						<div class="setting-row">
+							<span>New tab URL</span>
+							<input type="text" id="browserSelfNewTabUrl" placeholder="https://example.com">
+						</div>
+
+						<div class="setting-row">
+							<span>External fallback</span>
+							<select id="browserSelfExternalFallback">
+								<option value="ask">Ask before opening externally</option>
+								<option value="auto">Open externally when embedding fails</option>
+								<option value="never">Never open externally</option>
+							</select>
+						</div>
+
+						<div class="setting-row">
+							<span>Ad blocker</span>
+							<label class="switch">
+								<input type="checkbox" id="browserSelfAdBlocker">
+								<span class="slider"></span>
+							</label>
+						</div>
+
+						<div class="setting-row">
+							<button class="setting-button" id="browserSelfClearData">Clear browsing data</button>
+						</div>
+					</div>
+				</div>
+
+				<div class="browser-error-page" id="browserErrorPage" hidden>
+					<div class="browser-error-card">
+						<div class="browser-error-icon" id="browserErrorIcon">!</div>
+						<div class="browser-error-code" id="browserErrorCode">BROWSER ERROR</div>
+						<h3 id="browserErrorTitle">Could not load page</h3>
+						<p id="browserErrorMessage"></p>
+						<p class="browser-error-note" id="browserErrorNote"></p>
+						<div class="browser-error-url" id="browserErrorUrl"></div>
+						<div class="browser-error-actions">
+							<button id="browserErrorRetry">Retry</button>
+							<button id="browserErrorExternal">Open in another tab</button>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="browser-status-bar" id="browserStatusBar"></div>
+		</div>
+	</div>
+
+	<!-- Settings -->
+	<div class="app-window settings-window" id="settingsWindow" data-app-id="settings" data-app-name="Settings" data-app-icon="icons/settings-icon.png">
+		<div class="window-header">
+			<div class="window-title">
+				<img src="icons/settings-icon.png">
+				<span>Settings</span>
+			</div>
+
+			<div class="window-controls">
+				<button class="window-minimize">—</button>
+				<button class="window-close">×</button>
+			</div>
+		</div>
+
+		<div class="settings-content">
+			<div class="settings-sidebar">
+				<div class="settings-nav active" data-page="personalizationPage">Personalization</div>
+				<div class="settings-nav" data-page="startupPage">Startup</div>
+				<div class="settings-nav" data-page="taskbarPage">Taskbar</div>
+				<div class="settings-nav" data-page="widgetsPage">Widgets</div>
+				<div class="settings-nav" data-page="browserPage">Browser</div>
+				<div class="settings-nav" data-page="securityPage">Security</div>
+				<div class="settings-nav" data-page="aboutPage">About & Credits</div>
+			</div>
+
+			<div class="settings-pages">
+				<!-- Personalization -->
+				<div class="settings-page show" id="personalizationPage">
+					<h2>Personalization</h2>
+					<h3>Wallpaper</h3>
+
+					<div class="wallpaper-list">
+						<img class="wallpaper-option" src="wallpapers/wallpaper.jpg" data-wallpaper="wallpapers/wallpaper.jpg" loading="lazy">
+						<img class="wallpaper-option" src="wallpapers/wallpaper2.jpg" data-wallpaper="wallpapers/wallpaper2.jpg" loading="lazy">
+						<img class="wallpaper-option" src="wallpapers/wallpaper3.jpg" data-wallpaper="wallpapers/wallpaper3.jpg" loading="lazy">
+						<img class="wallpaper-option" src="wallpapers/wallpaper4.jpg" data-wallpaper="wallpapers/wallpaper4.jpg" loading="lazy">
+						<img class="wallpaper-option" src="wallpapers/wallpaper5.jpg" data-wallpaper="wallpapers/wallpaper5.jpg" loading="lazy">
+						<img class="wallpaper-option" src="wallpapers/wallpaper6.jpg" data-wallpaper="wallpapers/wallpaper6.jpg" loading="lazy">
+					</div>
+
+					<label class="upload-button">
+						Upload image
+
+						<input type="file" accept="image/*" id="wallpaperUpload" hidden>
+					</label>
+
+					<h3>Accent color</h3>
+
+					<div class="accent-list">
+						<button class="accent-option" data-color="#2196F3" style="background: #2196F3"></button>
+						<button class="accent-option" data-color="#8e5cf7" style="background: #8e5cf7"></button>
+						<button class="accent-option" data-color="#e91e63" style="background: #e91e63"></button>
+						<button class="accent-option" data-color="#f44336" style="background: #f44336"></button>
+						<button class="accent-option" data-color="#ff9800" style="background: #ff9800"></button>
+						<button class="accent-option" data-color="#4caf50" style="background: #4caf50"></button>
+						<button class="accent-option" data-color="#00bcd4" style="background: #00bcd4"></button>
+					</div>
+
+					<div class="setting-row">
+						<span>Auto accent from wallpaper</span>
+
+						<label class="switch">
+							<input type="checkbox" id="autoAccentToggle">
+							<span class="slider"></span>
+						</label>
+					</div>
+
+					<h3>Windows</h3>
+
+					<div class="setting-row">
+						<span>Theme</span>
+
+						<select id="themeSelect">
+							<option value="dark">Dark</option>
+							<option value="light">Light</option>
+						</select>
+					</div>
+
+					<div class="setting-row">
+						<span>Window corners</span>
+
+						<select id="cornersSelect">
+							<option value="rounded">Rounded</option>
+							<option value="square">Square</option>
+						</select>
+					</div>
+
+					<div class="setting-row">
+						<span>Window buttons</span>
+
+						<select id="buttonsSelect">
+							<option value="windows">Windows</option>
+							<option value="mac">Mac</option>
+						</select>
+					</div>
+
+					<div class="setting-row">
+						<span>Transparency</span>
+						<input type="range" id="transparencySlider" min="0" max="100">
+					</div>
+
+					<h3>User</h3>
+
+					<div class="setting-row">
+						<span>User name</span>
+						<input type="text" id="userNameInput" maxlength="32" placeholder="User">
+					</div>
+
+					<h3>Desktop text</h3>
+
+					<div class="setting-row">
+						<span>Show desktop text</span>
+
+						<label class="switch">
+							<input type="checkbox" id="desktopTextToggle">
+							<span class="slider"></span>
+						</label>
+					</div>
+
+					<div class="setting-row">
+						<span>Text</span>
+						<input type="text" id="desktopTextInput" maxlength="20" placeholder="BrowOS">
+					</div>
+
+					<h3>Cursor</h3>
+
+					<div class="setting-row">
+						<span>Cursor style</span>
+
+						<select id="cursorSelect">
+							<option value="browos">BrowOS</option>
+							<option value="normal">Normal</option>
+														<option value="custom">My cursor</option>
+						</select>
+					</div>
+
+					<div class="setting-row">
+						<span>Cursor size</span>
+						<input type="range" id="cursorSizeSlider" min="16" max="64">
+					</div>
+
+					<div class="setting-row">
+						<span>Start menu logo (PNG)</span>
+
+						<label class="upload-button">
+							Upload logo
+
+							<input type="file" accept="image/*" id="startLogoUpload" hidden>
+						</label>
+					</div>
+
+					<div class="setting-row">
+						<span>Your own cursor (PNG or GIF)</span>
+
+						<label class="upload-button">
+							Upload cursor
+
+							<input type="file" accept="image/png, image/gif, image/webp" id="cursorUpload" hidden>
+						</label>
+					</div>
+				</div>
+
+				<!-- Startup -->
+				<div class="settings-page" id="startupPage">
+					<h2>Startup</h2>
+
+					<div class="setting-row">
+						<span>Boot animation</span>
+
+						<label class="switch">
+							<input type="checkbox" id="bootToggle">
+							<span class="slider"></span>
+						</label>
+					</div>
+
+					<div class="setting-row">
+						<span>Startup sound</span>
+
+						<label class="switch">
+							<input type="checkbox" id="soundToggle">
+							<span class="slider"></span>
+						</label>
+					</div>
+
+					<div class="setting-row">
+						<span>Volume</span>
+
+						<div class="volume-control">
+							<input type="range" min="0" max="100" id="volumeSlider">
+							<span id="volumeText">70%</span>
+							<button id="testSoundButton">Test</button>
+						</div>
+					</div>
+				</div>
+
+				<!-- Taskbar -->
+				<div class="settings-page" id="taskbarPage">
+					<h2>Taskbar</h2>
+
+					<div class="setting-row">
+						<span>Taskbar position</span>
+						<select id="taskbarPositionSelect">
+							<option value="bottom">Bottom</option>
+							<option value="top">Top</option>
+							<option value="left">Left</option>
+							<option value="right">Right</option>
+						</select>
+					</div>
+
+					<div class="setting-row">
+						<span>Taskbar style</span>
+						<select id="taskbarStyleSelect">
+							<option value="original">Original</option>
+							<option value="windows">Windows Taskbar</option>
+							<option value="mac">macOS Dock</option>
+						</select>
+					</div>
+
+					<div class="setting-row">
+						<span>Auto-hide taskbar</span>
+
+						<label class="switch">
+							<input type="checkbox" id="taskbarAutoHideToggle">
+							<span class="slider"></span>
+						</label>
+					</div>
+
+					<div class="setting-row">
+						<span>Dock magnification</span>
+						<input type="range" id="dockMagnificationSlider" min="1" max="2.5" step="0.1">
+						<span id="dockMagnificationValue">1.5x</span>
+					</div>
+
+					<div class="setting-row">
+						<span>Show clock</span>
+
+						<label class="switch">
+							<input type="checkbox" id="clockToggle">
+							<span class="slider"></span>
+						</label>
+					</div>
+
+					<div class="setting-row">
+						<span>Auto size</span>
+
+						<label class="switch">
+							<input type="checkbox" id="taskbarAutoToggle">
+							<span class="slider"></span>
+						</label>
+					</div>
+
+					<div class="setting-row">
+						<span>Width</span>
+						<input type="range" id="taskbarWidthSlider" min="460" max="1600">
+					</div>
+				</div>
+
+				<!-- Browser -->
+				<div class="settings-page" id="browserPage">
+					<h2>Browser</h2>
+
+					<div class="setting-row">
+						<span>Local backend URL</span>
+						<input type="text" id="browserBackendUrl" placeholder="http://localhost:8787">
+					</div>
+
+					<div class="setting-row">
+						<span>Backend status</span>
+						<span id="browserBackendStatus">Unknown</span>
+						<button id="browserBackendTest">Test connection</button>
+					</div>
+
+					<div class="setting-row">
+						<span>Enable local proxy</span>
+						<label class="switch">
+							<input type="checkbox" id="browserProxyEnabled">
+							<span class="slider"></span>
+						</label>
+					</div>
+
+					<div class="setting-row">
+						<span>Compatibility mode</span>
+						<select id="browserCompatMode">
+							<option value="auto">Auto (proxy when available)</option>
+							<option value="proxy">Always use proxy</option>
+							<option value="direct">Direct (no proxy)</option>
+						</select>
+					</div>
+
+					<div class="setting-row">
+						<span>Default search engine</span>
+						<select id="browserSearchEngine">
+							<option value="google">Google</option>
+							<option value="bing">Bing</option>
+						</select>
+					</div>
+
+					<div class="setting-row">
+						<span>Homepage</span>
+						<input type="text" id="browserHomepage" placeholder="https://example.com">
+					</div>
+
+					<div class="setting-row">
+						<span>New tab page</span>
+						<select id="browserNewTabMode">
+							<option value="browos">BrowOS search page</option>
+							<option value="url">Specific URL</option>
+							<option value="search">Search engine page</option>
+						</select>
+					</div>
+
+					<div class="setting-row">
+						<span>New tab URL</span>
+						<input type="text" id="browserNewTabUrl" placeholder="https://example.com">
+					</div>
+
+					<div class="setting-row">
+						<span>Ad blocker</span>
+						<label class="switch">
+							<input type="checkbox" id="browserAdBlocker">
+							<span class="slider"></span>
+						</label>
+					</div>
+
+					<div class="setting-row">
+						<span>External browser fallback</span>
+						<select id="browserExternalFallback">
+							<option value="ask">Ask before opening externally</option>
+							<option value="auto">Open externally when embedding fails</option>
+							<option value="never">Never open externally</option>
+						</select>
+					</div>
+					<div class="setting-row">
+						<span>Allow local file:// URLs in browser and apps</span>
+						<label class="switch">
+							<input type="checkbox" id="browserAllowFileUrls">
+							<span class="slider"></span>
+						</label>
+					</div>
+					<p class="browser-backend-help">Chrome may also require “Allow access to file URLs” to be enabled for the BrowOS+ extension. Local file access is security-sensitive.</p>
+
+					<h3>Browsing data</h3>
+
+					<div class="setting-row">
+						<button class="setting-button" id="browserClearHistory">Clear history</button>
+						<button class="setting-button" id="browserClearBookmarks">Clear bookmarks</button>
+						<button class="setting-button" id="browserClearData">Clear all browsing data</button>
+					</div>
+
+					<p class="browser-backend-help" id="browserBackendHelp">
+						The local backend is optional. Without it, BrowOS+ Browser still works with reduced compatibility.
+						See README for setup instructions.
+					</p>
+				</div>
+
+				<!-- Widgets -->
+				<div class="settings-page" id="widgetsPage">
+					<h2>Widgets</h2>
+					<p class="widgets-settings-intro">Personalize your desktop glance cards. Weather is provided by Open-Meteo; location search uses Open-Meteo Geocoding.</p>
+
+					<div class="setting-row">
+						<span>Show desktop widgets</span>
+						<label class="switch">
+							<input type="checkbox" id="widgetsEnabledToggle">
+							<span class="slider"></span>
+						</label>
+					</div>
+
+					<div class="setting-row">
+						<span>Clock widget</span>
+						<label class="switch">
+							<input type="checkbox" id="widgetClockToggle">
+							<span class="slider"></span>
+						</label>
+					</div>
+					<div class="setting-row">
+						<label for="widgetTimeFormat">Clock time format</label>
+						<select id="widgetTimeFormat">
+							<option value="24">24-hour</option>
+							<option value="12">12-hour</option>
+						</select>
+					</div>
+
+					<div class="setting-row">
+						<span>Weather widget</span>
+						<label class="switch">
+							<input type="checkbox" id="widgetWeatherToggle">
+							<span class="slider"></span>
+						</label>
+					</div>
+					<div class="widget-setting-card">
+						<h3>Weather location</h3>
+						<p>Search for an area, country, state or suburb. Select a result to save its precise coordinates.</p>
+						<div class="widget-setting-controls"><input type="search" id="weatherCityInput" list="weatherCitySuggestions" placeholder="Search city, e.g. London" autocomplete="off"><datalist id="weatherCitySuggestions"></datalist><button class="setting-button" id="searchWeatherLocation" type="button">Search</button></div>
+						<div id="weatherSearchResults" class="weather-search-results" aria-live="polite"></div>
+						<button class="setting-button weather-auto-location" id="useAutomaticWeatherLocation" type="button">Use automatic location</button>
+					</div>
+
+					<div class="setting-row">
+						<span>Timezone widget</span>
+						<label class="switch">
+							<input type="checkbox" id="widgetTzToggle">
+							<span class="slider"></span>
+						</label>
+					</div>
+
+					<div class="setting-row">
+						<span>Clock color</span>
+						<input type="color" id="widgetClockColor">
+					</div>
+
+					<div class="setting-row">
+						<span>Weather color</span>
+						<input type="color" id="widgetWeatherColor">
+					</div>
+
+					<div class="setting-row">
+						<span>Timezone clock color</span>
+						<input type="color" id="widgetTzColor">
+					</div>
+					<div class="widget-setting-card">
+						<h3>World clock location</h3>
+						<p>Search for a place to show its local time, including state or region differences.</p>
+						<div class="widget-setting-controls"><input type="search" id="widgetTimezoneInput" placeholder="Search a place, e.g. Turner ACT" autocomplete="off"><button class="setting-button" id="saveWidgetTimezone">Search places</button></div>
+						<div id="timezoneSearchResults" class="weather-search-results" aria-live="polite"></div>
+					</div>
+
+					<div class="setting-row">
+						<button class="setting-button" id="resetWidgetsButton">Reset widgets</button>
+					</div>
+				</div>
+
+				<div class="settings-page" id="securityPage">
+					<h2>Security</h2>
+					<p>Lock BrowOS+ with Ctrl+L. This protects the current interface only; it is not a substitute for your device account password. Someone with access to browser storage can bypass it.</p>
+					<div class="setting-row">
+						<span>Enable password login</span>
+						<label class="switch"><input type="checkbox" id="lockEnabledToggle"><span class="slider"></span></label>
+					</div>
+					<div class="setting-row">
+						<label for="lockMethod">Login method</label>
+						<select id="lockMethod"><option value="password">Password</option><option value="pin">PIN</option></select>
+					</div>
+					<div class="setting-row">
+						<label for="lockCredential">New password or PIN</label>
+						<input id="lockCredential" type="password" autocomplete="new-password">
+					</div>
+					<div class="setting-row"><button class="setting-button" id="saveLockCredential" type="button">Save login</button></div>
+					<p>A forgotten password/PIN cannot be recovered. Use “Delete all data” to remove it.</p>
+					<button class="reset-button" id="securityClearDataButton" type="button">Delete all data</button>
+				</div>
+
+				<!-- About & Credits -->
+				<div class="settings-page" id="aboutPage">
+					<h2>About & Credits</h2>
+
+					<div class="about-box">
+						<img src="icons/browos-logo.png">
+
+						<div>
+							<div class="about-name">BrowOS+ Beta 2.0</div>
+							<p id="aboutVersion">Version 2.0.0-beta.1</p>
+							<p class="about-by">By Allysun, Opencode and Ramithu</p>
+						</div>
+					</div>
+
+					<h3>Credits</h3>
+					<ul class="credits">
+						<li>Notepad by <a href="https://github.com/amitmerchant1990/notepad" target="_blank">Amit Merchant</a></li>
+						<li>Calculator by <a href="https://github.com/nikh-tail/CodeAlpha_Task" target="_blank">Nikhil Rathor</a></li>
+						<li>Paint by <a href="https://github.com/viliusle/miniPaint" target="_blank">ViliusL</a></li>
+						<li>Contributors: Allysun, Opencode, Ramithu</li>
+					</ul>
+
+					<button class="reset-button" id="resetSettingsButton">Reset settings</button>
+
+					<button class="reset-button" id="clearAllDataButton">Clear all BrowOS+ data</button>
+				</div>
+
+				<!-- Credits -->
+				<div class="settings-page" id="creditsPage">
+					<h2>Credits</h2>
+
+					<ul class="credits">
+						<li>Notepad by <a href="https://github.com/amitmerchant1990/notepad" target="_blank">Amit Merchant</a></li>
+						<li>Calculator by <a href="https://github.com/nikh-tail/CodeAlpha_Task" target="_blank">Nikhil Rathor</a></li>
+						<li>Calculator app icon by <a href="https://www.magnific.com/icon/calculator_1011863" target="_blank">Magnific</a></li>
+						<li>Paint by <a href="https://github.com/viliusle/miniPaint" target="_blank">ViliusL</a></li>
+						<li>"<a href="https://opengameart.org/content/starry-night-background" target="_blank">Starry Night Background</a>" wallpaper by <a href="http://www.sethbyrd.com" target="_blank">Seth Byrd</a>, CC0</li>
+						<li>"<a href="https://www.peppercarrot.com/0_sources/0ther/wallpapers/hi-res/2018-05-22_Episode-25-page-4_by-David-Revoy.jpg" target="_blank">Episode 25, page 4</a>" wallpaper by <a href="https://www.peppercarrot.com" target="_blank">David Revoy</a> (Pepper&amp;Carrot), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a></li>
+						<li>"<a href="https://www.peppercarrot.com/0_sources/0ther/wallpapers/hi-res/2017-04-10_Only-Komona_by-David-Revoy.jpg" target="_blank">Only Komona</a>" wallpaper by <a href="https://www.peppercarrot.com" target="_blank">David Revoy</a> (Pepper&amp;Carrot), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a></li>
+						<li>"<a href="https://www.davidrevoy.com/article948/point-of-view" target="_blank">Point of View</a>" wallpaper by <a href="https://www.davidrevoy.com" target="_blank">David Revoy</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a></li>
+					</ul>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Notepad -->
+	<!-- Notepad by Amit Merchant (MIT) - apps/notepad -->
+	<div class="app-window notepad-window" id="notepadWindow" data-app-id="notepad" data-app-name="Notepad" data-app-icon="icons/notepad-icon.png">
+		<div class="window-header">
+			<div class="window-title">
+				<img src="icons/notepad-icon.png">
+				<span>Notepad</span>
+			</div>
+
+			<div class="window-controls">
+				<button class="window-minimize">—</button>
+				<button class="window-close">×</button>
+			</div>
+		</div>
+
+		<iframe class="web-app-frame" data-src="apps/notepad/index.html"></iframe>
+	</div>
+
+	<!-- Calculator -->
+	<!-- NEO-CALC Pro by Nikhil Rathor / nikh-tail (MIT) - apps/calculator -->
+	<div class="app-window calculator-window" id="calculatorWindow" data-app-id="calculator" data-app-name="Calculator" data-app-icon="icons/calculator-icon.png">
+		<div class="window-header">
+			<div class="window-title">
+				<img src="icons/calculator-icon.png">
+				<span>Calculator</span>
+			</div>
+
+			<div class="window-controls">
+				<button class="window-minimize">—</button>
+				<button class="window-close">×</button>
+			</div>
+		</div>
+
+		<iframe class="web-app-frame" data-src="apps/calculator/index.html"></iframe>
+	</div>
+
+	<!-- Clock -->
+	<div class="app-window clock-window" id="clockWindow" data-app-id="clock" data-app-name="Clock" data-app-icon="icons/clock-icon.png">
+		<div class="window-header">
+			<div class="window-title">
+				<img src="icons/clock-icon.png">
+				<span>Clock</span>
+			</div>
+
+			<div class="window-controls">
+				<button class="window-minimize">—</button>
+				<button class="window-close">×</button>
+			</div>
+		</div>
+
+		<div class="clock-app">
+			<div class="clock-app-time" id="clockAppTime">00:00:00</div>
+			<div class="clock-app-date" id="clockAppDate"></div>
+
+			<div class="clock-cards">
+				<div class="clock-card">
+					<h3>Stopwatch</h3>
+					<div class="clock-card-time" id="stopwatchTime">00:00.00</div>
+
+					<div class="clock-card-buttons">
+						<button class="app-button" id="stopwatchStartButton">Start</button>
+						<button class="app-button" id="stopwatchResetButton">Reset</button>
+					</div>
+				</div>
+
+				<div class="clock-card">
+					<h3>Timer</h3>
+					<div class="clock-card-time" id="timerTime">05:00</div>
+
+					<div class="clock-card-buttons">
+						<input type="number" id="timerMinutes" min="1" max="999" value="5">
+						<span>min</span>
+						<button class="app-button" id="timerStartButton">Start</button>
+						<button class="app-button" id="timerResetButton">Reset</button>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Paint -->
+	<!-- miniPaint by ViliusL (MIT) - loaded from the web -->
+	<div class="app-window paint-window" id="paintWindow" data-app-id="paint" data-app-name="Paint" data-app-icon="icons/paint-icon.png">
+		<div class="window-header">
+			<div class="window-title">
+				<img src="icons/paint-icon.png">
+				<span>Paint</span>
+			</div>
+
+			<div class="window-controls">
+				<button class="window-minimize">—</button>
+				<button class="window-close">×</button>
+			</div>
+		</div>
+
+		<iframe class="web-app-frame" data-src="https://viliusle.github.io/miniPaint/"></iframe>
+	</div>
+
+	<!-- BrowStore -->
+	<div class="app-window browstore-window" id="browstoreWindow" data-app-id="browstore" data-app-name="BrowStore" data-app-icon="icons/browstore-icon.png">
+		<div class="window-header">
+			<div class="window-title">
+				<img src="icons/browstore-icon.png">
+				<span>BrowStore</span>
+			</div>
+
+			<div class="window-controls">
+				<button class="window-minimize">—</button>
+				<button class="window-close">×</button>
+			</div>
+		</div>
+
+		<div class="store" id="store">
+			<!-- Sidebar -->
+			<div class="store-sidebar">
+				<div class="store-logo">
+					<img src="icons/browstore-icon.png" alt="">
+					<span>BrowStore</span>
+				</div>
+
+				<button class="store-nav active" data-tab="discover">Discover</button>
+				<button class="store-nav" data-tab="all">All apps</button>
+				<button class="store-nav" data-tab="browos">BrowOS Apps</button>
+				<button class="store-nav" data-tab="library">Library</button>
+
+				<div class="store-sidebar-bottom">
+					<button class="store-side-link" id="addWebsiteButton">+ Add a website</button>
+
+					<div class="store-side-more">
+						<button class="store-more-button" id="storeMoreButton" title="More">⋯</button>
+
+						<div class="store-menu" id="storeMoreMenu">
+							<div class="store-menu-item" id="refreshInfoButton">Refresh info</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Main -->
+			<div class="store-main" id="storeMain">
+				<div class="store-top">
+					<label class="store-search">
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<circle cx="11" cy="11" r="7"></circle>
+							<line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+						</svg>
+
+						<input id="storeSearch" type="text" placeholder="Search store" spellcheck="false">
+					</label>
+					<select id="storeCategoryFilter" aria-label="Filter apps by category" hidden><option value="all">All categories</option></select>
+				</div>
+
+				<div class="store-page" id="storePage">
+					<h2 class="store-heading" id="storeHeading">Discover</h2>
+					<div class="store-grid" id="storeGrid"></div>
+					<div class="store-message" id="storeMessage" hidden></div>
+				</div>
+
+				<!-- App details -->
+				<div class="store-details" id="storeDetails" hidden></div>
+			</div>
+
+			<!-- Add a website -->
+			<div class="store-sheet" id="websiteSheet" hidden>
+				<div class="store-sheet-box">
+					<h3>Add a website</h3>
+					<input class="store-input" id="websiteUrl" type="text" placeholder="Website address" spellcheck="false">
+					<input class="store-input" id="websiteName" type="text" placeholder="Name (optional)" spellcheck="false">
+
+					<label class="store-icon-pick">
+						<span id="websiteIconLabel">Icon (optional)</span>
+						<input type="file" accept="image/*" id="websiteIcon" hidden>
+					</label>
+
+					<div class="store-error" id="websiteError" hidden></div>
+
+					<div class="store-sheet-buttons">
+						<button class="store-button" id="websiteCancel">Cancel</button>
+						<button class="store-button primary" id="websiteAdd">Add</button>
+					</div>
+				</div>
+			</div>
+
+			<div class="store-toast" id="storeToast" hidden></div>
+		</div>
+	</div>
+
+	<!-- Task manager -->
+	<div class="app-window task-manager-window" id="taskManagerWindow" data-app-id="taskmanager" data-app-name="Task Manager" data-app-icon="icons/taskmanager-icon.png">
+		<div class="window-header">
+			<div class="window-title">
+				<img src="icons/taskmanager-icon.png">
+				<span>Task Manager</span>
+			</div>
+
+			<div class="window-controls">
+				<button class="window-minimize">—</button>
+				<button class="window-close">×</button>
+			</div>
+		</div>
+
+		<div class="task-manager">
+			<!-- System memory -->
+			<div class="tm-memory" id="tmMemory" hidden>
+				<div class="tm-memory-top">
+					<span class="tm-label">System memory</span>
+					<span id="tmMemoryText"></span>
+				</div>
+
+				<div class="tm-bar">
+					<div class="tm-bar-used" id="tmMemoryBar"></div>
+				</div>
+
+				<div class="tm-memory-numbers">
+					<span id="tmMemoryUsed"></span>
+					<span id="tmMemoryAvailable"></span>
+				</div>
+			</div>
+
+			<!-- Running apps -->
+			<div class="tm-list-title">
+				<span class="tm-label">Running apps</span>
+				<span id="tmCount">0</span>
+			</div>
+
+			<div class="tm-list" id="tmList"></div>
+			<div class="tm-empty" id="tmEmpty" hidden>No apps running</div>
+			<div class="tm-footer" id="tmFooter">Memory per app: press Shift + Esc</div>
+		</div>
+	</div>
+
+	<!-- Explorer -->
+	<div class="app-window explorer-window" id="explorerWindow" data-app-id="files" data-app-name="Files" data-app-icon="icons/explorer-icon.png">
+		<div class="window-header">
+			<div class="window-title">
+				<img src="icons/explorer-icon.png">
+				<span>Files</span>
+			</div>
+
+			<div class="window-controls">
+				<button class="window-minimize">—</button>
+				<button class="window-close">×</button>
+			</div>
+		</div>
+
+		<div class="explorer-content">
+			<div class="explorer-sidebar" id="explorerSidebar"></div>
+
+			<div class="explorer-main">
+				<div class="explorer-toolbar" id="explorerToolbar"></div>
+				<div class="explorer-breadcrumb" id="explorerBreadcrumb"></div>
+				<div class="explorer-files" id="explorerFiles"></div>
+			</div>
+		</div>
+	</div>
+
+	<!-- What's new (after an update) -->
+	<div class="whats-new" id="whatsNew" hidden>
+		<div class="whats-new-box">
+			<div class="whats-new-header">
+				<span id="whatsNewTitle">What's new</span>
+				<button class="whats-new-close" id="whatsNewClose" aria-label="Close">×</button>
+			</div>
+			<ul class="whats-new-list" id="whatsNewList"></ul>
+			<button class="whats-new-ok" id="whatsNewOk">Got it</button>
+		</div>
+	</div>
+
+	<!-- Update popup -->
+	<div class="update-popup" id="updatePopup" hidden>
+		<div class="update-title" id="updateTitle"></div>
+		<div class="update-notes" id="updateNotes"></div>
+
+		<div class="update-buttons">
+			<button id="updateLater">Later</button>
+			<button class="primary" id="updateDownload">Download</button>
+		</div>
+	</div>
+
+	<!-- BLUR BEHIND THE TASKBAR (only when a window is maximized) -->
+	<div class="taskbar-blur"></div>
+
+	<!-- Taskbar -->
+	<div class="taskbar">
+		<div class="taskbar-left">
+			<button class="start-button" id="startButton">
+				<img src="icons/browos-logo.png" alt="Start">
+			</button>
+
+			<button class="taskbar-app-button" id="explorerButton" data-taskbar-app="files">
+				<img src="icons/explorer-icon.png" alt="Files">
+			</button>
+
+			<div class="taskbar-apps" id="taskbarApps"></div>
+		</div>
+
+		<button class="taskbar-update" id="taskbarUpdate" title="A new version of BrowOS is available" hidden>Update</button>
+
+		<div class="taskbar-right">
+			<div class="clock" id="clock">00:00</div>
+			<div class="date" id="date">01/01/2026</div>
+		</div>
+	</div>
+
+	<audio id="startup-sound" src="sounds/startup.mp3" preload="auto"></audio>
+</main>
+
+<!-- Cursor -->
+<div class="fake-cursor hide" id="fakeCursor"></div>
+<div id="browosLockScreen" class="browos-lock-screen" hidden>
+	<form id="browosUnlockForm" class="browos-lock-card">
+		<h1>BrowOS+ is locked</h1>
+		<p>Enter your password or PIN to continue.</p>
+		<input id="browosUnlockCredential" type="password" autocomplete="current-password" required aria-label="Password or PIN">
+		<p id="browosLockError" role="alert"></p>
+		<button type="submit">Unlock</button>
+	</form>
+</div>
+<script src="js/start-menu.js"></script>
+<script src="js/clock.js"></script>
+<script src="js/files.js"></script>
+<script src="js/desktop-icons.js"></script>
+<script src="js/windows.js"></script>
+<script src="js/taskbar.js"></script>
+<script src="js/dialog.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/browser-settings.js"></script>
+<script src="js/clock-app.js"></script>
+<script src="js/appearance.js"></script>
+<script src="js/maximize.js"></script>
+<script src="js/wallpaper.js"></script>
+<script src="js/cursor.js"></script>
+<script src="js/dropdowns.js"></script>
+<script src="js/browser.js"></script>
+<script src="js/release-config.js"></script>
+<script src="js/app-list.js"></script>
+<script src="js/apps.js"></script>
+<script src="js/shortcuts.js"></script>
+<script src="js/app-actions.js"></script>
+<script src="js/floating-windows.js"></script>
+<script src="js/desktop-menu.js"></script>
+<script src="js/main.js"></script>
+<script src="js/widgets.js"></script>
+<script src="js/browstore.js"></script>
+<script src="js/security.js"></script>
+<script src="js/task-manager.js"></script>
+<script src="js/update.js"></script>
+<script src="js/whats-new.js"></script>
+</body>
+</html>
