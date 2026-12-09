@@ -156,6 +156,17 @@ const appCatalog = [
 		credit: "Sandboxels by R74n",
 		license: "R74n Content License (non-commercial; all rights reserved)",
 	},
+	{
+		id: "geometry-dash-webport",
+		name: "Geometry Dash Webport",
+		category: "games",
+		icon: "https://gd-webport.pages.dev/favicon.ico",
+		url: "https://gd-webport.pages.dev/",
+		website: "https://gd-webport.pages.dev/",
+		github: "Ale7208/Geometry-Dash-Webport",
+		credit: "Geometry Dash Webport by Ale7208",
+		requires: "Requires a modern browser with WebAssembly JSPI support. Internet is needed for the first load and online levels.",
+	},
 
 	{
 		id: "adarkroom",
