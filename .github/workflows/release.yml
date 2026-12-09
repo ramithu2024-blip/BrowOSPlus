@@ -4,6 +4,17 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag to build and attach packages to
+        required: true
+        type: string
+      source_ref:
+        description: Source branch, tag, or commit to package
+        required: false
+        default: main
+        type: string
 
 permissions:
   contents: write
@@ -13,26 +24,48 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source_ref || github.ref }}
       - name: Validate release tag
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          node -e 'if (!/^\d+(\.\d+)*$/.test(process.argv[1])) process.exit(1)' "$VERSION"
+          TAG="${{ inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          node -e 'if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(process.argv[1])) process.exit(1)' "$VERSION"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-      - name: Build full and slim archives
+      - name: Build full, slim offline, and slim archives
         run: |
-          mkdir -p dist/full dist/slim
+          mkdir -p dist/full dist/slim-offline dist/slim
           git archive --format=tar HEAD | tar -xf - -C dist/full
-          git archive --format=tar HEAD | tar -xf - -C dist/slim
-          rm -rf dist/slim/backend dist/slim/proxy
-          rm -f dist/slim/start-browos.sh dist/slim/start-browos.bat
+          cp -a dist/full/. dist/slim-offline/
+          cp -a dist/slim-offline/. dist/slim/
+          echo 'window.BROWOS_APP_SOURCE = "bundled";' > dist/full/js/release-config.js
+          echo 'window.BROWOS_APP_SOURCE = "bundled";' > dist/slim-offline/js/release-config.js
+          echo 'window.BROWOS_APP_SOURCE = "remote";' > dist/slim/js/release-config.js
+          for package in slim-offline slim; do
+            rm -rf "dist/$package/backend" "dist/$package/backend-go" "dist/$package/proxy"
+            rm -f "dist/$package/start-browos.sh" "dist/$package/start-browos.bat" \
+              "dist/$package/start-backend.sh" "dist/$package/start-backend.bat"
+          done
+          rm -rf dist/slim/apps
           (cd dist/full && zip -qr "../../BrowOSPlus-${VERSION}-full.zip" .)
+          (cd dist/slim-offline && zip -qr "../../BrowOSPlus-${VERSION}-slim-offline.zip" .)
           (cd dist/slim && zip -qr "../../BrowOSPlus-${VERSION}-slim.zip" .)
-      - name: Publish GitHub release
+      - name: Publish or update GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            "BrowOSPlus-${VERSION}-full.zip" \
-            "BrowOSPlus-${VERSION}-slim.zip" \
-            --title "BrowOS+ ${VERSION}" \
-            --generate-notes
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" \
+              "BrowOSPlus-${VERSION}-full.zip" \
+              "BrowOSPlus-${VERSION}-slim-offline.zip" \
+              "BrowOSPlus-${VERSION}-slim.zip" \
+              --clobber
+          else
+            gh release create "$RELEASE_TAG" \
+              "BrowOSPlus-${VERSION}-full.zip" \
+              "BrowOSPlus-${VERSION}-slim-offline.zip" \
+              "BrowOSPlus-${VERSION}-slim.zip" \
+              --title "BrowOS+ ${VERSION}" \
+              --generate-notes
+          fi

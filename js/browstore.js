@@ -706,7 +706,7 @@ async function loadMetadata(app, refresh) {
 
 	// the app's own page first: its own words
 
-	const pageUrl = app.officialPage || (app.github ? "" : app.url);
+	const pageUrl = resolveAppAsset(app.officialPage || (app.github ? "" : app.url));
 
 	if (pageUrl) {
 		try {
@@ -714,7 +714,7 @@ async function loadMetadata(app, refresh) {
 
 			if (page.description) {
 				info.description = page.description;
-				info.descriptionSource = app.website || pageUrl;
+				info.descriptionSource = resolveAppAsset(app.website) || pageUrl;
 			}
 
 			info.screenshots = page.screenshots;
@@ -1013,8 +1013,8 @@ function fillFacts(app, metadata, facts) {
 
 	addFact(
 		"Website",
-		app.website ? app.website.replace(/^https?:\/\//, "").replace(/\/$/, "") : "",
-		app.website
+		app.website ? resolveAppAsset(app.website).replace(/^https?:\/\//, "").replace(/\/$/, "") : "",
+		resolveAppAsset(app.website)
 	);
 
 	addFact(

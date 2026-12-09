@@ -7,7 +7,7 @@ BrowOS+ is an enhanced fork of BrowOS with an integrated browser, a local backen
 Download a release package for your platform. It contains the frontend and a prebuilt backend binary. No Node.js, Go, npm, or other developer tools are required.
 
 Release downloads: [installer page](https://ramithu2024-blip.github.io/BrowOSPlus/installer.html) · [GitHub releases](https://github.com/ramithu2024-blip/BrowOSPlus/releases).
-The full archive includes the optional local proxy/backend; the slim archive contains only the frontend and runs without the proxy.
+The **Full** archive contains everything. **Slim Offline** keeps bundled apps but omits the backend and proxy. **Slim** also omits bundled apps, loading first-party apps from GitHub Pages instead (internet required).
 
 ### Run
 

@@ -36,16 +36,23 @@
 	<section class="cards">
 		<article class="card">
 			<div class="badge">Recommended · Full</div>
-			<h2>BrowOS+ with proxy</h2>
-			<p>Includes BrowOS+ and the local compatibility proxy for websites that allow proxying.</p>
+			<h2>BrowOS+ Full</h2>
+			<p>Includes all bundled apps plus the local compatibility backend and proxy.</p>
 			<ul><li>Desktop and built-in apps</li><li>Browser compatibility backend</li><li>Platform launchers where provided</li></ul>
 			<a class="button" id="fullDownload" href="https://github.com/ramithu2024-blip/BrowOSPlus/releases/latest">Get the full release</a>
 		</article>
+		<article class="card">
+			<div class="badge">Apps included · No proxy</div>
+			<h2>BrowOS+ Slim Offline</h2>
+			<p>Includes the bundled apps for offline use, without the local backend or proxy.</p>
+			<ul><li>Bundled app collection</li><li>Works without the proxy backend</li><li>Large download</li></ul>
+			<a class="button" id="slimOfflineDownload" href="https://github.com/ramithu2024-blip/BrowOSPlus/releases/latest">Get Slim Offline</a>
+		</article>
 		<article class="card slim">
-			<div class="badge">Lightweight · Slim</div>
-			<h2>BrowOS+ without proxy</h2>
-			<p>Frontend-only package. No backend or proxy; some sites that block embedding may not load.</p>
-			<ul><li>Smaller download</li><li>Open index.html or host as a static site</li><li>Reduced browser compatibility</li></ul>
+			<div class="badge">Smallest · Online apps</div>
+			<h2>BrowOS+ Slim</h2>
+			<p>Omits bundled apps, backend, and proxy. First-party apps load from GitHub Pages and need internet.</p>
+			<ul><li>Smallest download</li><li>Open index.html or host as a static site</li><li>Apps require internet access</li></ul>
 			<a class="button" id="slimDownload" href="https://github.com/ramithu2024-blip/BrowOSPlus/releases/latest">Get the slim release</a>
 		</article>
 	</section>
@@ -63,9 +70,11 @@
 			const assets = release.assets || [];
 			const full = assets.find(a => /full.*\.zip$/i.test(a.name));
 			const slim = assets.find(a => /slim.*\.zip$/i.test(a.name));
+			const slimOffline = assets.find(a => /slim-offline.*\.zip$/i.test(a.name));
 			if (full) document.getElementById("fullDownload").href = full.browser_download_url;
 			if (slim) document.getElementById("slimDownload").href = slim.browser_download_url;
-			document.getElementById("status").textContent = full && slim ? "Both downloads are ready." : "Release assets are not published yet. The links open the GitHub releases page.";
+			if (slimOffline) document.getElementById("slimOfflineDownload").href = slimOffline.browser_download_url;
+			document.getElementById("status").textContent = full && slim && slimOffline ? "All three downloads are ready." : "Some release assets are not published yet. The links open the GitHub releases page.";
 		} catch {
 			document.getElementById("releaseInfo").textContent = "Download the latest release from GitHub.";
 			document.getElementById("status").textContent = "Could not check GitHub right now; use the release links to browse available downloads.";

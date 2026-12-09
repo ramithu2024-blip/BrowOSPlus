@@ -364,6 +364,14 @@ function placeholderIcon(label, appKey) {
 	return "data:image/svg+xml," + encodeURIComponent(svg);
 }
 
+function resolveAppAsset(path) {
+	if (typeof path === "string" && path.startsWith("apps/")) {
+		if (window.BROWOS_APP_SOURCE === "bundled") return path;
+		return "https://ramithu2024-blip.github.io/BrowOSPlus/" + path;
+	}
+	return path;
+}
+
 function setIcon(img, app) {
 	let name = app.tabName || app.name || app.url || "?";
 	if (/^https?:\/\//i.test(name)) {
@@ -377,7 +385,7 @@ function setIcon(img, app) {
 		img.src = placeholderIcon(name, key);
 		return;
 	}
-	img.src = app.icon;
+	img.src = resolveAppAsset(app.icon);
 
 	img.addEventListener(
 		"error",
@@ -401,7 +409,7 @@ function createAppWindow(app) {
 
 	appWindow.dataset.appId = app.id;
 	appWindow.dataset.appName = app.name;
-	appWindow.dataset.appIcon = app.icon;
+	appWindow.dataset.appIcon = resolveAppAsset(app.icon);
 
 	const header = document.createElement("div");
 
@@ -668,7 +676,7 @@ async function launchApp(id) {
 
 	const mode = app.url ? getOpenMode(id) : "inside";
 
-	if (app.url && app.url.startsWith("apps/")) {
+	if (app.url && app.url.startsWith("apps/") && window.BROWOS_APP_SOURCE !== "bundled") {
 		// Load first-party app pages and their relative assets from this repository's Pages site.
 		app.url = "https://ramithu2024-blip.github.io/BrowOSPlus/" + app.url;
 		const existingWindow = document.getElementById("appWindow-" + app.id);
