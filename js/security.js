@@ -11,6 +11,17 @@
 	const storageKey = "browos-lock-verifier";
 	const encoder = new TextEncoder();
 
+	function configureCredentialInput(input, method) {
+		input.inputMode = method === "pin" ? "numeric" : "text";
+		input.autocomplete = method === "pin" ? "off" : input === unlockInput ? "current-password" : "new-password";
+		input.onbeforeinput = event => {
+			if (method === "pin" && event.data && /\D/.test(event.data)) event.preventDefault();
+		};
+		input.oninput = () => {
+			if (method === "pin") input.value = input.value.replace(/\D/g, "");
+		};
+	}
+
 	async function derive(value, salt) {
 		const material = await crypto.subtle.importKey("raw", encoder.encode(value), "PBKDF2", false, ["deriveBits"]);
 		const bits = await crypto.subtle.deriveBits(
@@ -41,6 +52,9 @@
 
 	enabledToggle.checked = localStorage.getItem("browos-lock-enabled") === "true";
 	methodSelect.value = localStorage.getItem("browos-lock-method") || "password";
+	configureCredentialInput(credentialInput, methodSelect.value);
+	configureCredentialInput(unlockInput, localStorage.getItem("browos-lock-method") || "password");
+	methodSelect.addEventListener("change", () => configureCredentialInput(credentialInput, methodSelect.value));
 	enabledToggle.addEventListener("change", async () => {
 		if (enabledToggle.checked && !localStorage.getItem(storageKey)) {
 			enabledToggle.checked = false;
@@ -52,8 +66,8 @@
 
 	document.getElementById("saveLockCredential").addEventListener("click", async () => {
 		const value = credentialInput.value;
-		if (methodSelect.value === "pin" ? !/^\d{6,}$/.test(value) : value.length < 10) {
-			await showAlert(methodSelect.value === "pin" ? "Choose a PIN with at least 6 digits." : "Choose a password with at least 10 characters.");
+		if (!value) {
+			await showAlert("Enter a password or PIN before saving.");
 			return;
 		}
 		if (!crypto.subtle || !crypto.getRandomValues) {
@@ -68,6 +82,7 @@
 			iterations: 310000,
 		}));
 		localStorage.setItem("browos-lock-method", methodSelect.value);
+		configureCredentialInput(unlockInput, methodSelect.value);
 		credentialInput.value = "";
 		await showAlert("Login saved. BrowOS+ stores only a salted verifier; forgotten credentials cannot be recovered.");
 	});
