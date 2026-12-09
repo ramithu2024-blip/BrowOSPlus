@@ -33,9 +33,9 @@ jobs:
           node -e 'if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(process.argv[1])) process.exit(1)' "$VERSION"
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-      - name: Build full, slim offline, and slim archives
+      - name: Build full, slim offline, slim, and super slim archives
         run: |
-          mkdir -p dist/full dist/slim-offline dist/slim
+          mkdir -p dist/full dist/slim-offline dist/slim dist/super-slim
           git archive --format=tar HEAD | tar -xf - -C dist/full
           cp -a dist/full/. dist/slim-offline/
           cp -a dist/slim-offline/. dist/slim/
@@ -48,9 +48,12 @@ jobs:
               "dist/$package/start-backend.sh" "dist/$package/start-backend.bat"
           done
           rm -rf dist/slim/apps
+          cp dist/full/index.html dist/super-slim/index.html
+          node -e 'const fs=require("fs"); const p="dist/super-slim/index.html"; let s=fs.readFileSync(p,"utf8"); s=s.replace(/<head>/i, `<head><base href="https://ramithu2024-blip.github.io/BrowOSPlus/">`); fs.writeFileSync(p,s);'
           (cd dist/full && zip -qr "../../BrowOSPlus-${VERSION}-full.zip" .)
           (cd dist/slim-offline && zip -qr "../../BrowOSPlus-${VERSION}-slim-offline.zip" .)
           (cd dist/slim && zip -qr "../../BrowOSPlus-${VERSION}-slim.zip" .)
+          (cd dist/super-slim && zip -q "../../BrowOSPlus-${VERSION}-super-slim.zip" index.html)
       - name: Publish or update GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,12 +63,14 @@ jobs:
               "BrowOSPlus-${VERSION}-full.zip" \
               "BrowOSPlus-${VERSION}-slim-offline.zip" \
               "BrowOSPlus-${VERSION}-slim.zip" \
+              "BrowOSPlus-${VERSION}-super-slim.zip" \
               --clobber
           else
             gh release create "$RELEASE_TAG" \
               "BrowOSPlus-${VERSION}-full.zip" \
               "BrowOSPlus-${VERSION}-slim-offline.zip" \
               "BrowOSPlus-${VERSION}-slim.zip" \
+              "BrowOSPlus-${VERSION}-super-slim.zip" \
               --title "BrowOS+ ${VERSION}" \
               --generate-notes
           fi

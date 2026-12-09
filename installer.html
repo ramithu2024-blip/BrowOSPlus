@@ -55,6 +55,13 @@
 			<ul><li>Smallest download</li><li>Open index.html or host as a static site</li><li>Apps require internet access</li></ul>
 			<a class="button" id="slimDownload" href="https://github.com/ramithu2024-blip/BrowOSPlus/releases/latest">Get the slim release</a>
 		</article>
+		<article class="card slim">
+			<div class="badge">Smallest · One file</div>
+			<h2>BrowOS+ Super Slim</h2>
+			<p>Just one HTML file. It loads BrowOS+ runtime, apps, icons, and wallpapers from GitHub Pages, so internet is required.</p>
+			<ul><li>Single-file download</li><li>No bundled apps or media</li><li>Requires internet access</li></ul>
+			<a class="button" id="superSlimDownload" href="https://github.com/ramithu2024-blip/BrowOSPlus/releases/latest">Get Super Slim</a>
+		</article>
 	</section>
 	<div id="status" aria-live="polite"></div>
 	<footer><a href="https://github.com/ramithu2024-blip/BrowOSPlus/releases">All releases and source code</a></footer>
@@ -68,13 +75,15 @@
 			const release = await response.json();
 			document.getElementById("releaseInfo").textContent = `Latest: ${release.name || release.tag_name}${release.published_at ? " · " + new Date(release.published_at).toLocaleDateString() : ""}`;
 			const assets = release.assets || [];
-			const full = assets.find(a => /full.*\.zip$/i.test(a.name));
-			const slim = assets.find(a => /slim.*\.zip$/i.test(a.name));
-			const slimOffline = assets.find(a => /slim-offline.*\.zip$/i.test(a.name));
+			const full = assets.find(a => /-full\.zip$/i.test(a.name));
+			const slim = assets.find(a => /-slim\.zip$/i.test(a.name));
+			const slimOffline = assets.find(a => /-slim-offline\.zip$/i.test(a.name));
+			const superSlim = assets.find(a => /-super-slim\.zip$/i.test(a.name));
 			if (full) document.getElementById("fullDownload").href = full.browser_download_url;
 			if (slim) document.getElementById("slimDownload").href = slim.browser_download_url;
 			if (slimOffline) document.getElementById("slimOfflineDownload").href = slimOffline.browser_download_url;
-			document.getElementById("status").textContent = full && slim && slimOffline ? "All three downloads are ready." : "Some release assets are not published yet. The links open the GitHub releases page.";
+			if (superSlim) document.getElementById("superSlimDownload").href = superSlim.browser_download_url;
+			document.getElementById("status").textContent = full && slim && slimOffline && superSlim ? "All four downloads are ready." : "Some release assets are not published yet. The links open the GitHub releases page.";
 		} catch {
 			document.getElementById("releaseInfo").textContent = "Download the latest release from GitHub.";
 			document.getElementById("status").textContent = "Could not check GitHub right now; use the release links to browse available downloads.";
