@@ -160,7 +160,7 @@ const appCatalog = [
 		id: "plants-vs-zombies-modded",
 		name: "Plants vs. Zombies MODDED",
 		category: "games",
-		icon: "apps/pvz-modded/game/images/gameicon2.png",
+		icon: "apps/pvz-modded/game/images/gameicon.png",
 		url: "apps/pvz-modded/game/index.html",
 		officialPage: "apps/pvz-modded/game/index.html",
 		website: "https://pvzm.net",
