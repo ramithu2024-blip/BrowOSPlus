@@ -160,7 +160,7 @@ const appCatalog = [
 		id: "geometry-dash-webport",
 		name: "Geometry Dash Webport",
 		category: "games",
-		icon: "https://gd-webport.pages.dev/favicon.ico",
+		icon: "icons/geometry-dash-webport.png",
 		url: "https://gd-webport.pages.dev/",
 		website: "https://gd-webport.pages.dev/",
 		github: "Ale7208/Geometry-Dash-Webport",
