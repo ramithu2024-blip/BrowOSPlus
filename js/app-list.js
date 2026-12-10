@@ -137,6 +137,18 @@ const appCatalog = [
 	// games
 
 	{
+		id: "google-dinosaur",
+		name: "Google Dinosaur",
+		category: "games",
+		icon: "apps/google-dinosaur/icon.svg",
+		url: "apps/google-dinosaur/index.html",
+		website: "https://github.com/wayou/t-rex-runner",
+		github: "wayou/t-rex-runner",
+		credit: "T-Rex Runner, extracted from Chromium",
+		license: "BSD 3-Clause License",
+		offline: true,
+	},
+	{
 		id: "game2048",
 		name: "2048",
 		category: "games",
